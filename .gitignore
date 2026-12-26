@@ -1,0 +1,15 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.local
+
+# Local agent skills & temporary visual inspection artifacts
+.agents/
+.taste-skill/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

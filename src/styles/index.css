@@ -1,0 +1,463 @@
+@import "tailwindcss";
+
+:root {
+  /* Synopsys official violet & architectural obsidian/porcelain palette */
+  --violet-950: #140922;
+  --violet-900: #25103d;
+  --violet-800: #441c67;
+  --violet-700: #5a2982; /* Official Synopsys brand purple */
+  --violet-600: #7138a3;
+  --violet-500: #9158c7;
+  --violet-300: #c8a2ee;
+  --violet-100: #efe8f7;
+  --violet-50: #f8f5fc;
+
+  /* Surfaces */
+  --surface-canvas: #f7f6fa;
+  --surface-pure: #ffffff;
+  --surface-obsidian: #0f0818;
+  --surface-obsidian-card: #180e26;
+
+  /* Inks */
+  --ink-primary: #120f1a;
+  --ink-secondary: #484256;
+  --ink-tertiary: #686178;
+  --border-hairline: rgba(18, 15, 26, 0.09);
+  --border-strong: rgba(18, 15, 26, 0.16);
+
+  /* Distinctive architectural typography pairing */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Motion (apple-design principles) */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+}
+
+/* Expressive Space Grotesk display typography with tight optical tracking */
+.display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(2.55rem, 5.8vw, 5.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.048em;
+  font-weight: 600;
+}
+
+.display-lg {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.1vw, 3.6rem);
+  line-height: 1.03;
+  letter-spacing: -0.038em;
+  font-weight: 600;
+}
+
+.display-md {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 2.2rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.stat-numeral {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.body-lead {
+  font-family: var(--font-sans);
+  font-size: clamp(1.04rem, 1.38vw, 1.24rem);
+  line-height: 1.56;
+  letter-spacing: -0.008em;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+/* Subtle architectural wafer grid */
+.silicon-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(200, 162, 238, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 162, 238, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.silicon-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(90, 41, 130, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(90, 41, 130, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Kinetic marquee ribbon (pure GPU translateX) */
+@keyframes marqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marqueeScroll 30s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Subtle ambient violet mesh on dark obsidian showcase */
+.obsidian-atmosphere {
+  background:
+    radial-gradient(65% 55% at 78% 12%, rgba(113, 56, 163, 0.28), transparent 68%),
+    radial-gradient(50% 45% at 15% 88%, rgba(90, 41, 130, 0.22), transparent 70%),
+    linear-gradient(180deg, #0f0818 0%, #140b21 100%);
+}
+
+/* Interactive pointer spotlight (updated by gsap.quickTo via CSS vars) */
+.spotlight-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--spot-opacity, 0);
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(195, 146, 245, 0.14),
+    transparent 65%
+  );
+}
+
+/* =========================================================================
+   3-Tier Liquid Glass — Functional Chrome ONLY (nav, floating pill, switcher)
+   ========================================================================= */
+
+/* Tier 0: Solid light glass */
+.lg-surface {
+  position: relative;
+  isolation: isolate;
+  background: rgba(248, 248, 251, 0.96);
+  border: 1px solid rgba(18, 15, 26, 0.14);
+  color: var(--ink-primary);
+  box-shadow: 0 10px 30px rgba(20, 12, 34, 0.08);
+}
+
+/* Tier 0: Solid dark glass */
+.lg-surface-dark {
+  position: relative;
+  isolation: isolate;
+  background: rgba(28, 16, 44, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: 0 12px 34px rgba(6, 2, 14, 0.42);
+}
+
+/* Tier 1: Blur glass */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .lg-surface {
+    background: rgba(255, 255, 255, 0.64);
+    border-color: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(12px) saturate(170%);
+    backdrop-filter: blur(12px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(90, 41, 130, 0.09),
+      inset 0 0 0 1px rgba(18, 15, 26, 0.06),
+      0 14px 36px rgba(25, 13, 42, 0.1);
+  }
+
+  .lg-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      125% 80% at 20% 0%,
+      rgba(255, 255, 255, 0.62),
+      rgba(255, 255, 255, 0.05) 55%,
+      transparent 78%
+    );
+  }
+
+  .lg-surface-dark {
+    background: rgba(40, 22, 64, 0.56);
+    border-color: rgba(255, 255, 255, 0.22);
+    -webkit-backdrop-filter: blur(12px) saturate(165%);
+    backdrop-filter: blur(12px) saturate(165%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+      0 14px 36px rgba(6, 2, 14, 0.38);
+  }
+
+  .lg-surface-dark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 70% at 25% 0%,
+      rgba(255, 255, 255, 0.18),
+      transparent 58%
+    );
+  }
+}
+
+/* Primary tinted action button */
+.btn-primary-violet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(180deg, #6b349a 0%, #53247a 100%);
+  color: #ffffff;
+  border-radius: 9999px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 26px rgba(90, 41, 130, 0.32);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .btn-primary-violet:hover {
+    background: linear-gradient(180deg, #773ca9 0%, #4b1f6f 100%);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      0 14px 32px rgba(90, 41, 130, 0.42);
+  }
+}
+
+.btn-primary-violet:active {
+  transform: scale(0.97);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(90, 41, 130, 0.26);
+}
+
+.btn-primary-violet:focus-visible {
+  outline: 2px solid var(--violet-700);
+  outline-offset: 3px;
+}
+
+.btn-secondary-quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 14px rgba(18, 15, 26, 0.05);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .btn-secondary-quiet:hover {
+    background-color: var(--violet-50);
+    border-color: rgba(90, 41, 130, 0.38);
+    color: var(--violet-800);
+    transform: translateY(-1px);
+  }
+}
+
+.btn-secondary-quiet:active {
+  transform: scale(0.97);
+}
+
+.btn-secondary-quiet:focus-visible {
+  outline: 2px solid var(--violet-700);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary-violet,
+  .btn-secondary-quiet,
+  .press-tactile,
+  .card-lift {
+    transition:
+      transform 180ms var(--ease-press),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 220ms ease;
+  }
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 44px rgba(32, 14, 52, 0.1);
+    border-color: rgba(90, 41, 130, 0.28);
+  }
+}
+
+.press-tactile:active {
+  transform: scale(0.972);
+}
+
+/* Form controls (solid, crisp, WCAG accessible) */
+.field-input {
+  width: 100%;
+  border-radius: 13px;
+  border: 1px solid rgba(18, 15, 26, 0.16);
+  background-color: #ffffff;
+  color: var(--ink-primary);
+  padding: 0.8rem 0.98rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field-input::placeholder {
+  color: #8b859a;
+}
+
+.field-input:hover {
+  border-color: rgba(90, 41, 130, 0.42);
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--violet-700);
+  box-shadow: 0 0 0 3px rgba(90, 41, 130, 0.16);
+}
+
+.field-input.has-error {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+}
+
+/* Smooth interruptible FAQ accordion */
+.accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-spring), opacity 240ms ease;
+  opacity: 0;
+}
+
+.accordion-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+/* Accessibility overrides win over all glass tiers */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .lg-surface {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #ffffff !important;
+    border: 1px solid #120f1a !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+  }
+  .lg-surface::before {
+    display: none;
+  }
+  .lg-surface-dark {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #1a0d2a !important;
+    border: 1px solid #ffffff !important;
+    box-shadow: none !important;
+  }
+  .lg-surface-dark::before {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .lg-surface,
+  .lg-surface-dark {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: Canvas !important;
+    color: CanvasText !important;
+    border: 1px solid CanvasText !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .accordion-body {
+    transition: none;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-pass {
+    box-shadow: none !important;
+    border: 1px solid #120f1a !important;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,330 @@
+/**
+ * Single editable configuration file for the workshop website.
+ *
+ * Confirmed facts:
+ *   - Dates: 21 & 22 January 2027
+ *   - Tools: dc_shell (Design Compiler) & icc2_shell (IC Compiler II) only
+ *   - Organizer: Department of Electronics Engineering (VLSI Design and Technology)
+ *                Sri Shakthi Institute of Engineering and Technology, Coimbatore
+ *   - Audience: Students, Faculty, Industry Professionals
+ *   - Fee: ₹1,000 per person (+₹500 if accommodation is selected -> ₹1,500)
+ *
+ * Items marked with "(placeholder)" or empty URLs should be replaced before launch.
+ */
+
+export const WORKSHOP = {
+  brand: {
+    shortTitle: 'Synopsys Backend',
+    title: 'Synopsys Backend Workshop',
+    subtitle: 'Two days of hands-on RTL synthesis and physical implementation using dc_shell and icc2_shell.',
+    department: 'Department of Electronics Engineering (VLSI Design and Technology)',
+    departmentShort: 'EE (VDT)',
+    institution: 'Sri Shakthi Institute of Engineering and Technology',
+    institutionShort: 'SIET',
+    city: 'Coimbatore, Tamil Nadu',
+    edition: 'January 2027 Edition',
+    // Drop your official PNG/SVG logo files into public/assets/ and set these paths:
+    sietLogoUrl: '', // e.g. '/assets/siet-logo.png'
+    synopsysLogoUrl: '', // e.g. '/assets/synopsys-logo.png'
+  },
+
+  event: {
+    datesDisplay: '21 & 22 January 2027',
+    datesShort: '21–22 Jan 2027',
+    days: [
+      { id: 'day1', label: 'Day 1 · 21 Jan', isoDate: '2027-01-21', focus: 'dc_shell Synthesis' },
+      { id: 'day2', label: 'Day 2 · 22 Jan', isoDate: '2027-01-22', focus: 'icc2_shell Implementation' },
+    ],
+    durationLabel: '2 Days · 14 Lab Hours',
+    timeRange: '9:00 AM – 4:30 PM IST',
+    seatsTotal: 60, // placeholder — update seat cap
+    registrationDeadline: '15 January 2027', // placeholder
+    venueName: 'VLSI Design & EDA Research Lab, Academic Block (TBD)', // placeholder
+    addressLines: [
+      'Sri Shakthi Institute of Engineering and Technology',
+      'Sri Shakthi Nagar, L&T By-Pass, Chinniyampalayam Post',
+      'Coimbatore – 641 062, Tamil Nadu, India',
+    ],
+    mapEmbedNote: 'Placeholder campus directions — add exact lab block & hall number in src/data/workshop.js.',
+  },
+
+  calendar: {
+    startUtc: '20270121T033000Z', // 09:00 AM IST on 21 Jan 2027
+    endUtc: '20270122T110000Z',   // 04:30 PM IST on 22 Jan 2027
+    filename: 'siet-synopsys-backend-workshop-2027.ics',
+  },
+
+  fees: {
+    currency: 'INR',
+    symbol: '₹',
+    base: 1000,
+    accommodation: 500,
+    note: 'Includes workshop kit, lab workstation access, working lunch, refreshments, and participation certificate.',
+    accommodationNote: 'Hostel / guest accommodation on campus for the night of 21 January 2027 (optional, +₹500).',
+  },
+
+  registration: {
+    // Paste your deployed Google Apps Script Web App URL here:
+    // See google-apps-script/README.md for 5-step setup.
+    webhookUrl: '',
+    // Replace with your official department UPI ID & drop QR image in public/assets/upi-qr.png
+    upiId: 'sieteevdt@upi', // placeholder
+    upiPayeeName: 'SIET Dept of EE VDT', // placeholder
+    upiQrImageUrl: '', // e.g. './assets/upi-qr.png'
+    maxFileSizeMB: 5,
+    statusLabel: 'Registrations open for Students, Faculty & Industry',
+  },
+
+  heroStats: [
+    { label: 'Dates', value: '21–22 Jan 2027' },
+    { label: 'Tools Covered', value: 'dc_shell & icc2_shell' },
+    { label: 'Registration Fee', value: '₹1,000' },
+    { label: 'Accommodation', value: '+₹500 Optional' },
+  ],
+
+  assets: {
+    heroWafer: './assets/hero-wafer.jpg',
+    backendDie: './assets/backend-die.jpg',
+    labAtmosphere: './assets/lab-atmosphere.jpg',
+    siliconDetail: './assets/silicon-detail.jpg',
+  },
+
+  about: {
+    heading: 'From verified RTL to routed silicon in two focused days.',
+    lead: 'Most courses stop at simulation waveforms. This workshop puts you directly inside the two core Synopsys backend command environments used across production ASIC teams: dc_shell for logic synthesis and icc2_shell for physical implementation.',
+    points: [
+      {
+        title: 'Pure command-line craft',
+        body: 'No slide-only walkthroughs. Every participant writes and executes Tcl flows directly in dc_shell and icc2_shell on guided lab workstations.',
+      },
+      {
+        title: 'Built around two real shells',
+        body: 'Day 1 stays locked on Design Compiler synthesis, library setup, and timing constraints. Day 2 moves that synthesized netlist straight into IC Compiler II.',
+      },
+      {
+        title: 'Open across experience levels',
+        body: 'Designed for undergraduate and postgraduate students, teaching faculty setting up EDA labs, and early-career engineers entering physical design.',
+      },
+    ],
+  },
+
+  outcomes: [
+    {
+      title: 'Set up clean Synopsys tool environments',
+      detail: 'Configure search paths, target/link libraries, and reproducible Tcl run scripts in dc_shell and icc2_shell.',
+    },
+    {
+      title: 'Synthesize RTL with real timing constraints',
+      detail: 'Read Verilog/SystemVerilog designs, apply SDC clocks and I/O delays, run compile_ultra, and interpret area, power, and timing reports.',
+    },
+    {
+      title: 'Construct floorplans and power grids',
+      detail: 'Build NDM libraries in icc2_shell, initialize die/core utilization, place macros, and generate power rings and stripes.',
+    },
+    {
+      title: 'Drive placement, CTS, and routing',
+      detail: 'Execute place_opt, clock_opt, and route_auto, inspect congestion maps, and review post-route setup/hold metrics and GDS export readiness.',
+    },
+  ],
+
+  pipelineStages: [
+    {
+      id: 'dc-setup',
+      shell: 'dc_shell',
+      day: 'Day 1 · 21 Jan',
+      stepLabel: 'Stage 01',
+      title: 'Environment & Library Setup',
+      summary: 'Define target_library, link_library, and search_path so Design Compiler resolves standard cells and memory macros consistently.',
+      outputs: ['Configured .synopsys_dc.setup', 'Analyzed RTL hierarchy', 'Elaborated design check'],
+      commands: [
+        'set_app_var target_library "std_cells_tt.db"',
+        'set_app_var link_library   "* $target_library"',
+        'analyze -format verilog [glob ./rtl/*.v]',
+        'elaborate chip_top && link',
+      ],
+    },
+    {
+      id: 'dc-compile',
+      shell: 'dc_shell',
+      day: 'Day 1 · 21 Jan',
+      stepLabel: 'Stage 02',
+      title: 'SDC Constraints & Synthesis',
+      summary: 'Constrain clocks, uncertainty, and I/O budgets, then run optimization to translate RTL into a gate-level netlist mapped to target silicon libraries.',
+      outputs: ['Gate-level Verilog netlist', 'Exported SDC constraints', 'Timing, area & power reports'],
+      commands: [
+        'create_clock -name clk -period 5.0 [get_ports clk]',
+        'set_clock_uncertainty 0.25 [get_clocks clk]',
+        'compile_ultra -gate_clock',
+        'write -format verilog -hierarchy -output out/chip.vg',
+      ],
+    },
+    {
+      id: 'icc2-floorplan',
+      shell: 'icc2_shell',
+      day: 'Day 2 · 22 Jan',
+      stepLabel: 'Stage 03',
+      title: 'Floorplan & Power Planning',
+      summary: 'Load the netlist and NDM reference libraries into IC Compiler II, size the core boundary, orient macros, and synthesize the power delivery mesh.',
+      outputs: ['Initialized NDM design library', 'Core & macro floorplan', 'Verified PG rings and stripes'],
+      commands: [
+        'create_lib chip_ndm -technology tech.tf -ref_libs std.ndm',
+        'read_verilog ./out/chip.vg && link_block',
+        'initialize_floorplan -core_utilization 0.65',
+        'create_pg_mesh_pattern mesh_p1 && compile_pg',
+      ],
+    },
+    {
+      id: 'icc2-place-cts',
+      shell: 'icc2_shell',
+      day: 'Day 2 · 22 Jan',
+      stepLabel: 'Stage 04',
+      title: 'Placement & Clock Tree Synthesis',
+      summary: 'Run congestion-aware standard-cell placement, then synthesize balanced clock trees to minimize skew and insertion delay across sequential endpoints.',
+      outputs: ['Legalized placement block', 'Balanced clock tree', 'Post-CTS QoR & skew summary'],
+      commands: [
+        'place_opt',
+        'check_legality -verbose',
+        'clock_opt -from build_clock -to route_clock',
+        'report_clock_qor -type summary',
+      ],
+    },
+    {
+      id: 'icc2-route',
+      shell: 'icc2_shell',
+      day: 'Day 2 · 22 Jan',
+      stepLabel: 'Stage 05',
+      title: 'Routing & Layout Review',
+      summary: 'Connect signal nets across metal layers using global, track, and detail routing, inspect DRC cleanliness inside the GUI, and save the routed block.',
+      outputs: ['Routed physical block', 'Metal congestion & DRC summary', 'Post-route timing snapshot'],
+      commands: [
+        'route_auto -max_detail_route_iterations 10',
+        'route_opt',
+        'report_timing -delay_type max -max_paths 5',
+        'write_verilog out/chip_routed.v && save_block',
+      ],
+    },
+  ],
+
+  schedule: {
+    day1: {
+      date: 'Thursday, 21 January 2027',
+      theme: 'Logic Synthesis with dc_shell',
+      sessions: [
+        { time: '08:30 – 09:15', title: 'Check-in & Lab Access', detail: 'Badge collection, workstation verification, and Synopsys lab login.', kind: 'logistics' },
+        { time: '09:15 – 10:00', title: 'Inauguration & Backend Flow Context', detail: 'Welcome by Dept. of EE (VDT) and how dc_shell connects RTL to physical design.', kind: 'talk' },
+        { time: '10:00 – 11:15', title: 'dc_shell Architecture & Environment Setup', detail: 'Tcl fundamentals, .synopsys_dc.setup, search paths, target/link libraries, and reading RTL.', kind: 'lab' },
+        { time: '11:15 – 11:30', title: 'Tea Break', detail: 'Refreshments near the lab block.', kind: 'break' },
+        { time: '11:30 – 13:00', title: 'Constraints, Clocks & SDC Authoring', detail: 'Hands-on session writing create_clock, uncertainty, input/output delays, and design checks.', kind: 'lab' },
+        { time: '13:00 – 14:00', title: 'Working Lunch', detail: 'Lunch provided for all registered participants.', kind: 'break' },
+        { time: '14:00 – 15:45', title: 'Synthesis Optimization & QoR Reports', detail: 'Running compile_ultra, fixing common warnings, comparing area/power/slack trade-offs.', kind: 'lab' },
+        { time: '15:45 – 16:30', title: 'Netlist Handoff & Q&A', detail: 'Exporting gate-level Verilog and SDC files formatted cleanly for Day 2 in icc2_shell.', kind: 'lab' },
+      ],
+    },
+    day2: {
+      date: 'Friday, 22 January 2027',
+      theme: 'Physical Implementation with icc2_shell',
+      sessions: [
+        { time: '09:00 – 10:30', title: 'NDM Libraries & Design Setup in icc2_shell', detail: 'Importing the Day 1 netlist, tech files, TLU+ parasitics, and checking floorplan sanity.', kind: 'lab' },
+        { time: '10:30 – 10:45', title: 'Tea Break', detail: 'Refreshments near the lab block.', kind: 'break' },
+        { time: '10:45 – 12:45', title: 'Floorplanning, Macros & Power Network', detail: 'Core utilization, pin placement, macro keepouts, rings/stripes, and PG connectivity checks.', kind: 'lab' },
+        { time: '12:45 – 13:45', title: 'Working Lunch', detail: 'Lunch provided for all registered participants.', kind: 'break' },
+        { time: '13:45 – 15:00', title: 'Placement & Clock Tree Synthesis', detail: 'Running place_opt, congestion heatmaps, clock_opt, and reviewing skew & latency reports.', kind: 'lab' },
+        { time: '15:00 – 16:00', title: 'Routing, GUI Inspection & Signoff Check', detail: 'Executing route_auto / route_opt, inspecting metal layers and timing snapshots.', kind: 'lab' },
+        { time: '16:00 – 16:30', title: 'Wrap-up & Certificate Distribution', detail: 'Closing remarks, career pathway Q&A, feedback, and certificate handover.', kind: 'talk' },
+      ],
+    },
+  },
+
+  speakers: [
+    {
+      name: 'Speaker Name (TBD)',
+      role: 'Physical Design Engineer — Placeholder',
+      org: 'Semiconductor Industry Partner',
+      focus: 'dc_shell Synthesis & Timing Budgets',
+      initials: 'PD',
+      photoUrl: '', // drop image in public/assets/ and link here
+    },
+    {
+      name: 'Mentor Name (TBD)',
+      role: 'Senior Backend Specialist — Placeholder',
+      org: 'ASIC Implementation Team',
+      focus: 'icc2_shell Floorplan, CTS & Routing',
+      initials: 'BE',
+      photoUrl: '',
+    },
+    {
+      name: 'Faculty Coordinator (TBD)',
+      role: 'Assistant Professor, EE (VDT) — Placeholder',
+      org: 'SIET Coimbatore',
+      focus: 'Lab Environment & Guided Scripting',
+      initials: 'FC',
+      photoUrl: '',
+    },
+  ],
+
+  eligibility: [
+    {
+      group: 'Students',
+      detail: 'B.E. / B.Tech (ECE, EEE, EE-VDT, CSE) & M.E. / M.Tech VLSI or Embedded Systems students from any recognized college.',
+    },
+    {
+      group: 'Faculty',
+      detail: 'Teaching and research faculty establishing or teaching ASIC / VLSI backend courses and EDA labs.',
+    },
+    {
+      group: 'Industry Professionals',
+      detail: 'Frontend, verification, or layout engineers looking for structured hands-on time with dc_shell and icc2_shell.',
+    },
+  ],
+
+  perks: [
+    'Dedicated lab session access for Synopsys dc_shell and icc2_shell',
+    'Verified participation certificate from Dept. of EE (VDT), SIET',
+    'Workshop Tcl lab manual and reference script templates',
+    'Working lunch and refreshments on both 21 & 22 January 2027',
+    'Optional campus accommodation for ₹500 additional',
+  ],
+
+  travel: [
+    { from: 'Coimbatore International Airport (CJB)', note: '~15 min drive along L&T By-Pass (placeholder estimate — verify before publishing).' },
+    { from: 'Coimbatore Junction Railway Station', note: '~30–40 min via Trichy Road / L&T By-Pass.' },
+    { from: 'Gandhipuram Central Bus Stand', note: 'Direct local bus and cab routes toward Chinniyampalayam.' },
+  ],
+
+  faqs: [
+    {
+      q: 'Which Synopsys tools will actually be taught?',
+      a: 'This workshop focuses exclusively on two Synopsys backend shells: dc_shell (Design Compiler) on Day 1 for logic synthesis, and icc2_shell (IC Compiler II) on Day 2 for floorplanning, power planning, placement, clock tree synthesis, and routing.',
+    },
+    {
+      q: 'What is the total fee with and without accommodation?',
+      a: 'The registration fee is ₹1,000 per person. If you need accommodation, select "Yes (+₹500)" in the registration form dropdown and the total becomes ₹1,500. Both amounts are paid via UPI with your Transaction ID and payment screenshot uploaded on the registration page.',
+    },
+    {
+      q: 'Do I need to bring my own laptop with Synopsys installed?',
+      a: 'No Synopsys license is required on your personal laptop. Hands-on exercises run on department lab workstations. You may bring a laptop for notes and reference scripts.',
+    },
+    {
+      q: 'Who can attend this workshop?',
+      a: 'Registration is open to students, faculty members, and industry professionals from any institution or organization.',
+    },
+    {
+      q: 'What happens after I submit the registration form?',
+      a: 'You receive an instant Registration ID and printable pass on screen. Our EE (VDT) organizing team verifies your UPI reference ID and screenshot against bank records, then sends final confirmation before 21 January 2027.',
+    },
+    {
+      q: 'Is prior Verilog or Linux experience required?',
+      a: 'Basic familiarity with digital logic, simple Verilog modules, and basic Linux terminal commands helps you get the most from the lab, though all starter scripts are walked through step by step.',
+    },
+  ],
+
+  contacts: [
+    { role: 'Faculty Coordinator (Placeholder)', name: 'Dr. / Prof. Coordinator Name', phone: '+91 90000 00001', email: 'eevdt.workshop@siet.ac.in' },
+    { role: 'Student Lead — Logistics (Placeholder)', name: 'Student Coordinator Name', phone: '+91 90000 00002', email: 'eevdt.student@siet.ac.in' },
+    { role: 'Accommodation Desk (Placeholder)', name: 'Campus Stay Coordinator', phone: '+91 90000 00003', email: 'eevdt.stay@siet.ac.in' },
+  ],
+};
+
+export function formatINR(amount) {
+  return `₹${Number(amount).toLocaleString('en-IN')}`;
+}
