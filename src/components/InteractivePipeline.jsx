@@ -79,6 +79,7 @@ export function InteractivePipeline() {
   return (
     <section
       id="pipeline"
+      data-header-tone="dark"
       ref={sectionRef}
       className="obsidian-atmosphere spotlight-surface py-24 sm:py-32 text-white border-y border-white/10"
     >

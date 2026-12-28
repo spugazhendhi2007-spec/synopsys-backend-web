@@ -15,16 +15,49 @@ const NAV_LINKS = [
 export function Navbar({ scrollProgress = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [overDark, setOverDark] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const isRegister = location.pathname === '/register';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 28);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    let rafId = 0;
+
+    const updateHeaderState = () => {
+      rafId = 0;
+      setScrolled(window.scrollY > 28);
+
+      if (isRegister) {
+        setOverDark(false);
+        return;
+      }
+
+      const probeY = 44;
+      const darkSections = document.querySelectorAll('[data-header-tone="dark"]');
+      let isDarkBehind = false;
+      for (const section of darkSections) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom >= probeY) {
+          isDarkBehind = true;
+          break;
+        }
+      }
+      setOverDark(isDarkBehind);
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateHeaderState);
+    };
+
+    updateHeaderState();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, [isRegister, location.pathname]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -65,10 +98,14 @@ export function Navbar({ scrollProgress = 0 }) {
         <nav
           aria-label="Primary navigation"
           data-refract
-          data-bezel="16"
-          data-scale="46"
-          className={`lg-surface flex items-center justify-between gap-3 rounded-full px-3 py-2 sm:px-4 transition-all duration-300 ${
-            scrolled ? 'shadow-[0_14px_38px_rgba(25,13,42,0.12)]' : ''
+          data-blur="0"
+          data-saturate="145"
+          data-bezel="14"
+          data-scale="36"
+          className={`${
+            overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
+          } flex items-center justify-between gap-3 rounded-full px-3 py-2 sm:px-4 transition-colors duration-200 ${
+            scrolled && !overDark ? 'shadow-[0_14px_38px_rgba(25,13,42,0.1)]' : ''
           }`}
         >
           {/* Brand */}
@@ -79,13 +116,21 @@ export function Navbar({ scrollProgress = 0 }) {
             }}
             className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 focus-visible:outline-2 focus-visible:outline-[#5A2982] focus-visible:outline-offset-2"
           >
-            <BrandMark size={28} />
+            <BrandMark size={28} light={overDark} />
             <div className="flex flex-col leading-none">
-              <span className="font-display whitespace-nowrap text-[0.9rem] font-semibold tracking-[-0.025em] text-[#120F1A]">
+              <span
+                className={`font-display whitespace-nowrap text-[0.9rem] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
+                  overDark ? 'text-white' : 'text-[#120F1A]'
+                }`}
+              >
                 {WORKSHOP.brand.institutionShort}
                 <span className="hidden min-[380px]:inline"> · {WORKSHOP.brand.departmentShort}</span>
               </span>
-              <span className="whitespace-nowrap text-[0.72rem] text-[#5A5368] tracking-[0.005em] mt-0.5 hidden sm:block">
+              <span
+                className={`whitespace-nowrap text-[0.72rem] tracking-[0.005em] mt-0.5 hidden sm:block transition-colors duration-200 ${
+                  overDark ? 'text-white/75' : 'text-[#4E475D]'
+                }`}
+              >
                 {WORKSHOP.brand.shortTitle}
               </span>
             </div>
@@ -99,7 +144,11 @@ export function Navbar({ scrollProgress = 0 }) {
                   key={link.href}
                   href={link.href}
                   onClick={(e) => handleAnchorClick(e, link.href)}
-                  className="px-3.5 py-2 text-[0.9rem] font-medium text-[#2E293B] hover:text-[#5A2982] rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                  className={`px-3.5 py-2 text-[0.9rem] font-medium rounded-full transition-colors duration-150 focus-visible:outline-2 ${
+                    overDark
+                      ? 'text-white/92 hover:text-white hover:bg-white/10 focus-visible:outline-white'
+                      : 'text-[#211C2C] hover:text-[#5A2982] hover:bg-black/[0.04] focus-visible:outline-[#5A2982]'
+                  }`}
                 >
                   {link.label}
                 </a>
@@ -131,7 +180,11 @@ export function Navbar({ scrollProgress = 0 }) {
                   onClick={() => setMenuOpen((prev) => !prev)}
                   aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                   aria-expanded={menuOpen}
-                  className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full text-[#14121B] hover:bg-black/5 press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                  className={`md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full press-tactile focus-visible:outline-2 transition-colors ${
+                    overDark
+                      ? 'text-white hover:bg-white/12 focus-visible:outline-white'
+                      : 'text-[#14121B] hover:bg-black/5 focus-visible:outline-[#5A2982]'
+                  }`}
                 >
                   {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>

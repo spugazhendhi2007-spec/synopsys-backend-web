@@ -235,6 +235,7 @@ export function HomePage({ onScrollProgress }) {
          ================================================================= */}
       <div
         aria-hidden="true"
+        data-header-tone="dark"
         className="bg-[#140B21] text-white/90 border-y border-white/10 py-4 overflow-hidden select-none"
       >
         <div className="marquee-track">
@@ -301,7 +302,7 @@ export function HomePage({ onScrollProgress }) {
       {/* =================================================================
           SECTION 4: FULL-BLEED SILICON DIE MACRO SHOWCASE (backend-die.jpg)
          ================================================================= */}
-      <section className="relative bg-[#0F0818] text-white overflow-hidden">
+      <section data-header-tone="dark" className="relative bg-[#0F0818] text-white overflow-hidden">
         <div className="relative h-[430px] sm:h-[68vh] sm:min-h-[420px] sm:max-h-[680px] overflow-hidden">
           <img
             src={WORKSHOP.assets.backendDie}
@@ -607,7 +608,7 @@ export function HomePage({ onScrollProgress }) {
          ================================================================= */}
       <section id="venue" className="reveal-group py-20 sm:py-28 bg-[#F7F6FA]">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="reveal-item rounded-[32px] obsidian-atmosphere text-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-white/10 shadow-[0_28px_70px_rgba(20,10,36,0.22)]">
+          <div data-header-tone="dark" className="reveal-item rounded-[32px] obsidian-atmosphere text-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-white/10 shadow-[0_28px_70px_rgba(20,10,36,0.22)]">
             <div className="lg:col-span-7 p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
               <div>
                 <div className="inline-flex items-center gap-2 text-[0.84rem] text-[#D8B8FA] font-medium">
@@ -686,7 +687,7 @@ export function HomePage({ onScrollProgress }) {
       {/* =================================================================
           SECTION 13: DRAMATIC CLOSING BANNER + CONTACTS
          ================================================================= */}
-      <section className="relative py-24 sm:py-32 bg-[#0F0818] text-white overflow-hidden">
+      <section data-header-tone="dark" className="relative py-24 sm:py-32 bg-[#0F0818] text-white overflow-hidden">
         <img
           src={WORKSHOP.assets.siliconDetail}
           alt=""

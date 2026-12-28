@@ -126,7 +126,9 @@ async function refract(el) {
   );
   const bezel = Number(el.dataset.bezel ?? 16);
   const scale = Number(el.dataset.scale ?? 48);
-  const key = `${mw}x${mh}x${Math.round(radius * downscale)}x${bezel}x${scale}`;
+  const blurPx = el.dataset.blur !== undefined ? Number(el.dataset.blur) : 4;
+  const saturatePct = Number(el.dataset.saturate ?? (blurPx === 0 ? 145 : 165));
+  const key = `${mw}x${mh}x${Math.round(radius * downscale)}x${bezel}x${scale}x${blurPx}x${saturatePct}`;
   if (applied.get(el) === key) return;
 
   const run = {};
@@ -150,7 +152,10 @@ async function refract(el) {
   image.setAttribute('height', String(h));
   image.setAttribute('href', url);
   displace.setAttribute('scale', String(scale));
-  el.style.backdropFilter = `url(#${filter.id}) blur(4px) saturate(165%)`;
+  el.style.backdropFilter =
+    blurPx > 0
+      ? `url(#${filter.id}) blur(${blurPx}px) saturate(${saturatePct}%)`
+      : `url(#${filter.id}) saturate(${saturatePct}%)`;
   el.classList.add('is-refracting');
 }
 
