@@ -98,10 +98,11 @@ export function Navbar({ scrollProgress = 0 }) {
         <nav
           aria-label="Primary navigation"
           data-refract
+          data-chromatic="true"
           data-blur="0"
-          data-saturate="155"
-          data-bezel="7"
-          data-scale="10"
+          data-saturate="175"
+          data-bezel="20"
+          data-scale="46"
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
           } flex items-center justify-between gap-3 rounded-full px-3 py-2 sm:px-4 transition-colors duration-200 ${

@@ -29,11 +29,10 @@ function getWantsSolidMedia() {
 }
 
 /**
- * High-precision smoothstep optical SDF displacement map.
- * - Samples pixel centers (x + 0.5, y + 0.5) for symmetric normals
- * - Uses analytical finite-difference step of 0.5px for crisp curve tangents
- * - Uses C1-continuous quartic/smoothstep lens falloff so the flat center stays
- *   100% undistorted while the outer bezel bends smoothly without breaking text
+ * High-precision smooth C-infinity optical SDF displacement map.
+ * - Full DPR resolution, pixel-center sampling, 0.5px analytical normals
+ * - Smooth cosine/smoothstep bezel curve for thick, unbroken poured-glass bending
+ * - Subtle optional RGB chromatic dispersion strictly at the curved rim
  */
 function makeDisplacementMap(w, h, r, bezel) {
   const canvas = document.createElement('canvas');
@@ -65,11 +64,11 @@ function makeDisplacementMap(w, h, r, bezel) {
         const nx = sdf(px + eps, py) - sdf(px - eps, py);
         const ny = sdf(px, py + eps) - sdf(px, py - eps);
         const len = Math.hypot(nx, ny) || 1;
-        // Normalized rim coordinate: 0 where flat center starts, 1 at outer rim
+        // t = 0 at flat center boundary, t = 1 at outer rim
         const t = 1 - inset / bezel;
-        // Smooth C1 convex bezel profile (zero slope at flat center, smooth ramp to rim)
-        const smooth = t * t * (3 - 2 * t);
-        const strength = smooth * smooth;
+        // Smooth convex dome profile (zero slope at flat plateau, generous smooth curve to rim)
+        const s = Math.sin(t * Math.PI * 0.5);
+        const strength = s * s * s;
         dx = (-nx / len) * strength;
         dy = (-ny / len) * strength;
       }
@@ -84,7 +83,25 @@ function makeDisplacementMap(w, h, r, bezel) {
   return canvas.toDataURL();
 }
 
-function filterFor(el) {
+function appendChromaticBranch(filter, idSuffix, scaleAttrName, matrixValues) {
+  const disp = document.createElementNS(SVG_NS, 'feDisplacementMap');
+  disp.setAttribute('in', 'SourceGraphic');
+  disp.setAttribute('in2', 'map');
+  disp.setAttribute('xChannelSelector', 'R');
+  disp.setAttribute('yChannelSelector', 'G');
+  disp.setAttribute('data-role', scaleAttrName);
+  disp.setAttribute('result', `disp${idSuffix}`);
+
+  const mat = document.createElementNS(SVG_NS, 'feColorMatrix');
+  mat.setAttribute('in', `disp${idSuffix}`);
+  mat.setAttribute('type', 'matrix');
+  mat.setAttribute('values', matrixValues);
+  mat.setAttribute('result', `ch${idSuffix}`);
+
+  filter.append(disp, mat);
+}
+
+function filterFor(el, useChromatic) {
   if (!defs) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('width', '0');
@@ -100,14 +117,19 @@ function filterFor(el) {
     el.dataset.lgFilter = `lg-refract-${++filterCount}`;
   }
   let filter = document.getElementById(el.dataset.lgFilter);
+  if (filter && filter.dataset.chromatic !== String(useChromatic)) {
+    filter.remove();
+    filter = null;
+  }
   if (!filter) {
     filter = document.createElementNS(SVG_NS, 'filter');
     filter.id = el.dataset.lgFilter;
-    // Slight padding prevents edge-clipping tears when sampling near pill corners
-    filter.setAttribute('x', '-4%');
-    filter.setAttribute('y', '-18%');
-    filter.setAttribute('width', '108%');
-    filter.setAttribute('height', '136%');
+    filter.dataset.chromatic = String(useChromatic);
+    // Generous padding prevents edge-clipping tears at high refraction scales
+    filter.setAttribute('x', '-6%');
+    filter.setAttribute('y', '-30%');
+    filter.setAttribute('width', '112%');
+    filter.setAttribute('height', '160%');
     filter.setAttribute('filterUnits', 'objectBoundingBox');
     filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
     filter.setAttribute('color-interpolation-filters', 'sRGB');
@@ -118,21 +140,44 @@ function filterFor(el) {
     image.setAttribute('preserveAspectRatio', 'none');
     image.setAttribute('result', 'rawMap');
 
-    // Smooth ONLY the displacement map (NOT SourceGraphic!) to eliminate 8-bit stair-step tearing.
-    // The backdrop text stays 100% razor sharp with zero blur.
+    // Smooth ONLY the displacement map (NOT SourceGraphic!) for liquid-smooth bending
+    // with zero jagged 8-bit stair-stepping even at large magnification scales.
     const smoothMap = document.createElementNS(SVG_NS, 'feGaussianBlur');
     smoothMap.setAttribute('in', 'rawMap');
-    smoothMap.setAttribute('stdDeviation', '1.15');
+    smoothMap.setAttribute('stdDeviation', '2.4');
     smoothMap.setAttribute('edgeMode', 'duplicate');
     smoothMap.setAttribute('result', 'map');
 
-    const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
-    displace.setAttribute('in', 'SourceGraphic');
-    displace.setAttribute('in2', 'map');
-    displace.setAttribute('xChannelSelector', 'R');
-    displace.setAttribute('yChannelSelector', 'G');
+    filter.append(image, smoothMap);
 
-    filter.append(image, smoothMap, displace);
+    if (useChromatic) {
+      // Subtle sapphire-crystal RGB dispersion strictly along curved bevel edges
+      appendChromaticBranch(filter, 'R', 'scale-r', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0');
+      appendChromaticBranch(filter, 'G', 'scale-g', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0');
+      appendChromaticBranch(filter, 'B', 'scale-b', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0');
+
+      const blendRG = document.createElementNS(SVG_NS, 'feBlend');
+      blendRG.setAttribute('in', 'chR');
+      blendRG.setAttribute('in2', 'chG');
+      blendRG.setAttribute('mode', 'screen');
+      blendRG.setAttribute('result', 'rg');
+
+      const blendRGB = document.createElementNS(SVG_NS, 'feBlend');
+      blendRGB.setAttribute('in', 'rg');
+      blendRGB.setAttribute('in2', 'chB');
+      blendRGB.setAttribute('mode', 'screen');
+
+      filter.append(blendRG, blendRGB);
+    } else {
+      const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
+      displace.setAttribute('in', 'SourceGraphic');
+      displace.setAttribute('in2', 'map');
+      displace.setAttribute('xChannelSelector', 'R');
+      displace.setAttribute('yChannelSelector', 'G');
+      displace.setAttribute('data-role', 'scale-g');
+      filter.append(displace);
+    }
+
     defs.append(filter);
   }
   return filter;
@@ -143,7 +188,7 @@ async function refract(el) {
   const h = el.offsetHeight;
   if (!w || !h) return;
 
-  // Full 1:1 resolution scaled for DPR (capped safely at 2048px wide for crisp performance)
+  // Full 1:1 resolution scaled for DPR (capped safely at 2048px wide)
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const resScale = w * dpr <= 2048 ? dpr : Math.max(1, 2048 / w);
   const mw = Math.max(32, Math.round(w * resScale));
@@ -153,17 +198,18 @@ async function refract(el) {
     w / 2,
     h / 2
   );
-  const bezel = Number(el.dataset.bezel ?? 12);
-  const scale = Number(el.dataset.scale ?? 22);
+  const bezel = Number(el.dataset.bezel ?? 20);
+  const scale = Number(el.dataset.scale ?? 48);
+  const useChromatic = el.dataset.chromatic === 'true';
   const blurPx = el.dataset.blur !== undefined ? Number(el.dataset.blur) : 4;
-  const saturatePct = Number(el.dataset.saturate ?? (blurPx === 0 ? 150 : 165));
-  const key = `${mw}x${mh}x${Math.round(radius * resScale)}x${bezel}x${scale}x${blurPx}x${saturatePct}`;
+  const saturatePct = Number(el.dataset.saturate ?? (blurPx === 0 ? 175 : 165));
+  const key = `${mw}x${mh}x${Math.round(radius * resScale)}x${bezel}x${scale}x${blurPx}x${saturatePct}x${useChromatic}`;
   if (applied.get(el) === key) return;
 
   const run = {};
   pending.set(el, run);
-  const filter = filterFor(el);
-  const url = makeDisplacementMap(mw, mh, radius * resScale, Math.max(4, bezel * resScale));
+  const filter = filterFor(el, useChromatic);
+  const url = makeDisplacementMap(mw, mh, radius * resScale, Math.max(6, bezel * resScale));
   if (!url) return;
 
   const probe = new Image();
@@ -177,15 +223,23 @@ async function refract(el) {
   applied.set(el, key);
 
   const image = filter.querySelector('feImage');
-  const displace = filter.querySelector('feDisplacementMap');
   image.setAttribute('width', String(w));
   image.setAttribute('height', String(h));
   image.setAttribute('href', url);
-  displace.setAttribute('scale', String(scale));
+
+  if (useChromatic) {
+    const spread = Math.max(2, scale * 0.085);
+    filter.querySelector('[data-role="scale-r"]')?.setAttribute('scale', String(scale + spread));
+    filter.querySelector('[data-role="scale-g"]')?.setAttribute('scale', String(scale));
+    filter.querySelector('[data-role="scale-b"]')?.setAttribute('scale', String(Math.max(0, scale - spread)));
+  } else {
+    filter.querySelector('[data-role="scale-g"]')?.setAttribute('scale', String(scale));
+  }
+
   el.style.backdropFilter =
     blurPx > 0
       ? `url(#${filter.id}) blur(${blurPx}px) saturate(${saturatePct}%)`
-      : `url(#${filter.id}) saturate(${saturatePct}%)`;
+      : `url(#${filter.id}) saturate(${saturatePct}%) contrast(1.03)`;
   el.classList.add('is-refracting');
 }
 
