@@ -239,7 +239,7 @@ async function refract(el) {
   el.style.backdropFilter =
     blurPx > 0
       ? `url(#${filter.id}) blur(${blurPx}px) saturate(${saturatePct}%)`
-      : `url(#${filter.id}) saturate(${saturatePct}%) contrast(1.03)`;
+      : `url(#${filter.id}) saturate(${saturatePct}%)`;
   el.classList.add('is-refracting');
 }
 
