@@ -48,66 +48,80 @@ export function HomePage({ onScrollProgress }) {
         },
       });
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1. Crisp hero entrance (always legible — transform only)
-        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        heroTl
-          .from('.hero-title', { y: 20, duration: 0.56, clearProps: 'transform' })
-          .from('.hero-copy', { y: 14, duration: 0.44, clearProps: 'transform' }, '-=0.38')
-          .from('.hero-actions', { y: 12, duration: 0.38, clearProps: 'transform' }, '-=0.3')
-          .from('.hero-fact', { y: 12, duration: 0.36, stagger: 0.05, clearProps: 'transform' }, '-=0.25')
-          .from('.hero-wafer-img', { scale: 1.07, x: 22, duration: 1.0, ease: 'power2.out' }, 0);
+      mm.add(
+        {
+          isDesktop: '(min-width: 640px)',
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+        },
+        (context) => {
+          const { isDesktop, reduceMotion } = context.conditions;
+          if (reduceMotion) return;
 
-        // 2. Scrubbed parallax on hero wafer
-        gsap.to('.hero-wafer-img', {
-          yPercent: 14,
-          scale: 1.04,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.hero-section',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.8,
-          },
-        });
+          // 1. Crisp hero entrance (always legible — transform only)
+          const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          heroTl
+            .from('.hero-title', { y: 20, duration: 0.56, clearProps: 'transform' })
+            .from('.hero-copy', { y: 14, duration: 0.44, clearProps: 'transform' }, '-=0.38')
+            .from('.hero-actions', { y: 12, duration: 0.38, clearProps: 'transform' }, '-=0.3')
+            .from('.hero-fact', { y: 12, duration: 0.36, stagger: 0.05, clearProps: 'transform' }, '-=0.25');
 
-        // 3. Scrubbed cinematic zoom/parallax on full-width die macro & closing banner
-        gsap.utils.toArray('.parallax-media').forEach((media) => {
-          gsap.fromTo(
-            media,
-            { scale: 1.12, yPercent: -4 },
-            {
-              scale: 1.0,
-              yPercent: 4,
+          if (isDesktop) {
+            heroTl.from('.hero-wafer-img', { scale: 1.07, x: 22, duration: 1.0, ease: 'power2.out' }, 0);
+            // Scrubbed parallax on desktop full-bleed wafer only
+            gsap.to('.hero-wafer-img', {
+              yPercent: 12,
+              scale: 1.04,
               ease: 'none',
               scrollTrigger: {
-                trigger: media.parentElement,
-                start: 'top bottom',
+                trigger: '.hero-section',
+                start: 'top top',
                 end: 'bottom top',
-                scrub: 0.7,
+                scrub: 0.8,
               },
-            }
-          );
-        });
+            });
+          } else {
+            // Subtle crisp reveal for the dedicated mobile wafer frame
+            heroTl.from('.hero-mobile-wafer', { y: 18, scale: 0.985, duration: 0.65, ease: 'power3.out', clearProps: 'transform' }, '-=0.28');
+          }
 
-        // 4. Crisp lift reveals for editorial blocks (high start threshold, never stuck invisible)
-        gsap.utils.toArray('.reveal-group').forEach((group) => {
-          const items = group.querySelectorAll('.reveal-item');
-          if (!items.length) return;
-          gsap.from(items, {
-            y: 22,
-            duration: 0.52,
-            ease: 'power3.out',
-            stagger: 0.05,
-            clearProps: 'transform',
-            scrollTrigger: {
-              trigger: group,
-              start: 'top 92%',
-              once: true,
-            },
+          // 2. Scrubbed cinematic zoom/parallax (scale kept >= 1.08 so edges stay sealed on every screen)
+          gsap.utils.toArray('.parallax-media').forEach((media) => {
+            gsap.fromTo(
+              media,
+              { scale: 1.14, yPercent: -3 },
+              {
+                scale: 1.08,
+                yPercent: 3,
+                ease: 'none',
+                scrollTrigger: {
+                  trigger: media.parentElement,
+                  start: 'top bottom',
+                  end: 'bottom top',
+                  scrub: 0.7,
+                },
+              }
+            );
           });
-        });
-      });
+
+          // 3. Crisp lift reveals for editorial blocks (high start threshold, never stuck invisible)
+          gsap.utils.toArray('.reveal-group').forEach((group) => {
+            const items = group.querySelectorAll('.reveal-item');
+            if (!items.length) return;
+            gsap.from(items, {
+              y: 22,
+              duration: 0.52,
+              ease: 'power3.out',
+              stagger: 0.05,
+              clearProps: 'transform',
+              scrollTrigger: {
+                trigger: group,
+                start: 'top 92%',
+                once: true,
+              },
+            });
+          });
+        }
+      );
 
       return () => mm.revert();
     },
@@ -124,10 +138,11 @@ export function HomePage({ onScrollProgress }) {
       {/* =================================================================
           SECTION 1: HERO OPENING (Silicon Wafer Macro + Space Grotesk Display)
          ================================================================= */}
-      <section className="hero-section relative min-h-[92vh] sm:min-h-[96vh] flex flex-col justify-between pt-28 sm:pt-32 pb-12 sm:pb-14 bg-[#F7F6FA] overflow-hidden">
+      <section className="hero-section relative sm:min-h-[96vh] flex flex-col justify-between pt-28 sm:pt-32 pb-10 sm:pb-14 bg-[#F7F6FA] overflow-hidden">
+        {/* Desktop full-bleed wafer backdrop (untouched PC composition) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none select-none overflow-hidden"
+          className="hidden sm:block absolute inset-0 pointer-events-none select-none overflow-hidden"
         >
           <img
             src={WORKSHOP.assets.heroWafer}
@@ -135,17 +150,10 @@ export function HomePage({ onScrollProgress }) {
             className="hero-wafer-img w-full h-full object-cover object-[72%_center] lg:object-[78%_center] will-change-transform"
           />
           <div
-            className="absolute inset-0 hidden sm:block"
+            className="absolute inset-0"
             style={{
               background:
                 'linear-gradient(92deg, rgba(247,246,250,0.97) 0%, rgba(247,246,250,0.91) 38%, rgba(247,246,250,0.3) 68%, rgba(247,246,250,0.04) 100%)',
-            }}
-          />
-          <div
-            className="absolute inset-0 sm:hidden"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(247,246,250,0.94) 0%, rgba(247,246,250,0.88) 58%, rgba(247,246,250,0.68) 100%)',
             }}
           />
           <div
@@ -156,7 +164,7 @@ export function HomePage({ onScrollProgress }) {
           />
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 my-auto pt-8 pb-10">
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 my-auto pt-4 sm:pt-8 pb-6 sm:pb-10">
           <div className="max-w-3xl">
             <h1 className="hero-title display-xl text-[#120F1A]">
               Synopsys Backend
@@ -164,7 +172,7 @@ export function HomePage({ onScrollProgress }) {
               Workshop<span className="text-[#5A2982]">.</span>
             </h1>
 
-            <p className="hero-copy body-lead text-[#332E40] mt-6 max-w-[49ch]">
+            <p className="hero-copy body-lead text-[#332E40] mt-5 sm:mt-6 max-w-[49ch]">
               Two intensive hands-on lab days hosted by{' '}
               <span className="font-semibold text-[#120F1A]">{WORKSHOP.brand.institutionShort} Coimbatore ({WORKSHOP.brand.departmentShort})</span>.
               Build synthesis and physical design fluency inside{' '}
@@ -173,10 +181,10 @@ export function HomePage({ onScrollProgress }) {
               {WORKSHOP.event.datesDisplay}.
             </p>
 
-            <div className="hero-actions mt-9 flex flex-wrap items-center gap-3.5">
+            <div className="hero-actions mt-7 sm:mt-9 flex flex-wrap items-center gap-3">
               <Link
                 to="/register"
-                className="btn-primary-violet px-7 py-3.5 text-[0.96rem]"
+                className="btn-primary-violet px-6 sm:px-7 py-3.5 text-[0.94rem] sm:text-[0.96rem]"
               >
                 Register for workshop
                 <ArrowUpRight className="w-4 h-4" />
@@ -184,12 +192,21 @@ export function HomePage({ onScrollProgress }) {
               <a
                 href="#pipeline"
                 onClick={scrollToPipeline}
-                className="btn-secondary-quiet px-6 py-3.5 text-[0.95rem]"
+                className="btn-secondary-quiet px-5 sm:px-6 py-3.5 text-[0.93rem] sm:text-[0.95rem]"
               >
                 Explore 2-day flow
                 <ArrowDown className="w-4 h-4" />
               </a>
             </div>
+          </div>
+
+          {/* Dedicated un-washed mobile wafer showcase (zero text over photo, full circular wafer framed) */}
+          <div className="sm:hidden hero-mobile-wafer mt-8 rounded-[22px] overflow-hidden border border-[#120F1A]/10 bg-[#ECEAF2] shadow-[0_18px_42px_rgba(35,15,53,0.12)]">
+            <img
+              src={WORKSHOP.assets.heroWafer}
+              alt="Circular silicon wafer catching subtle royal violet lithography reflections"
+              className="w-full aspect-[4/3] object-cover object-[86%_center] block"
+            />
           </div>
         </div>
 
@@ -214,21 +231,25 @@ export function HomePage({ onScrollProgress }) {
       </section>
 
       {/* =================================================================
-          SECTION 2: KINETIC OBSIDIAN MARQUEE RIBBON
+          SECTION 2: KINETIC OBSIDIAN MARQUEE RIBBON (seamless 2-half loop, never pauses on hover)
          ================================================================= */}
       <div
         aria-hidden="true"
-        className="marquee-wrap bg-[#140B21] text-white/90 border-y border-white/10 py-4 overflow-hidden select-none"
+        className="bg-[#140B21] text-white/90 border-y border-white/10 py-4 overflow-hidden select-none"
       >
-        <div className="marquee-track flex items-center gap-10 pr-10">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-            <span
-              key={`${item}-${idx}`}
-              className="inline-flex items-center gap-10 font-display text-[0.95rem] sm:text-[1.02rem] font-medium tracking-[-0.015em] whitespace-nowrap"
-            >
-              <span>{item}</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#B484E8]" />
-            </span>
+        <div className="marquee-track">
+          {[0, 1].map((half) => (
+            <div key={half} className="flex shrink-0 items-center gap-10 pr-10">
+              {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+                <span
+                  key={`${half}-${item}-${idx}`}
+                  className="inline-flex items-center gap-10 font-display text-[0.95rem] sm:text-[1.02rem] font-medium tracking-[-0.015em] whitespace-nowrap"
+                >
+                  <span>{item}</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#B484E8]" />
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -281,22 +302,22 @@ export function HomePage({ onScrollProgress }) {
           SECTION 4: FULL-BLEED SILICON DIE MACRO SHOWCASE (backend-die.jpg)
          ================================================================= */}
       <section className="relative bg-[#0F0818] text-white overflow-hidden">
-        <div className="relative h-[58vh] sm:h-[68vh] min-h-[380px] max-h-[680px] overflow-hidden">
+        <div className="relative h-[430px] sm:h-[68vh] sm:min-h-[420px] sm:max-h-[680px] overflow-hidden">
           <img
             src={WORKSHOP.assets.backendDie}
             alt="Macro overhead view of a silicon microprocessor die showing routing grids and memory blocks"
-            className="parallax-media w-full h-full object-cover will-change-transform"
+            className="parallax-media w-full h-full object-cover object-center will-change-transform"
           />
           <div
             aria-hidden="true"
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(15,8,24,0.45) 0%, rgba(15,8,24,0.22) 45%, rgba(15,8,24,0.92) 100%)',
+                'linear-gradient(180deg, rgba(15,8,24,0.34) 0%, rgba(15,8,24,0.16) 42%, rgba(15,8,24,0.94) 100%)',
             }}
           />
 
-          <div className="absolute inset-x-0 bottom-0 z-10 mx-auto max-w-6xl px-5 sm:px-8 pb-10 sm:pb-14">
+          <div className="absolute inset-x-0 bottom-0 z-10 mx-auto max-w-6xl px-5 sm:px-8 pb-8 sm:pb-14">
             <div className="max-w-2xl">
               <div className="font-mono-code text-[0.8rem] text-[#D8B8FA] mb-3">
                 rtl → gate netlist → floorplan → cts → routed die
@@ -379,16 +400,16 @@ export function HomePage({ onScrollProgress }) {
               <img
                 src={WORKSHOP.assets.labAtmosphere}
                 alt="Sunlit VLSI engineering lab with dark monitors showing floorplan geometry"
-                className="parallax-media w-full h-full object-cover will-change-transform"
+                className="parallax-media w-full h-full object-cover object-center will-change-transform"
               />
               <div
-                className="absolute inset-x-0 bottom-0 p-5 sm:p-6"
-                style={{ background: 'linear-gradient(to top, rgba(18,12,28,0.82), transparent)' }}
+                className="absolute inset-x-0 bottom-0 p-4 sm:p-6 pt-12"
+                style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.88) 0%, rgba(15,8,24,0.35) 60%, transparent 100%)' }}
               >
-                <div className="font-display text-white text-[1.06rem] font-semibold">
+                <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">
                   Workstation-based EDA environment
                 </div>
-                <div className="text-white/75 text-[0.84rem] mt-0.5">
+                <div className="text-white/80 text-[0.82rem] sm:text-[0.85rem] mt-0.5">
                   No personal Synopsys license required on your laptop.
                 </div>
               </div>
@@ -398,16 +419,16 @@ export function HomePage({ onScrollProgress }) {
               <img
                 src={WORKSHOP.assets.siliconDetail}
                 alt="Macro stack of 300mm silicon wafers with violet and obsidian light reflections"
-                className="parallax-media w-full h-full object-cover will-change-transform"
+                className="parallax-media w-full h-full object-cover object-center will-change-transform"
               />
               <div
-                className="absolute inset-x-0 bottom-0 p-5 sm:p-6"
-                style={{ background: 'linear-gradient(to top, rgba(18,12,28,0.86), transparent)' }}
+                className="absolute inset-x-0 bottom-0 p-4 sm:p-6 pt-12"
+                style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.9) 0%, rgba(15,8,24,0.38) 60%, transparent 100%)' }}
               >
-                <div className="font-display text-white text-[1.06rem] font-semibold">
+                <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">
                   Backend signoff mindset
                 </div>
-                <div className="text-white/75 text-[0.84rem] mt-0.5">
+                <div className="text-white/80 text-[0.82rem] sm:text-[0.85rem] mt-0.5">
                   From library checks and SDC constraints to clean routed blocks.
                 </div>
               </div>
