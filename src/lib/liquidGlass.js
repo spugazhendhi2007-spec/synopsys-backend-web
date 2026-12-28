@@ -28,6 +28,13 @@ function getWantsSolidMedia() {
   );
 }
 
+/**
+ * High-precision smoothstep optical SDF displacement map.
+ * - Samples pixel centers (x + 0.5, y + 0.5) for symmetric normals
+ * - Uses analytical finite-difference step of 0.5px for crisp curve tangents
+ * - Uses C1-continuous quartic/smoothstep lens falloff so the flat center stays
+ *   100% undistorted while the outer bezel bends smoothly without breaking text
+ */
 function makeDisplacementMap(w, h, r, bezel) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -35,30 +42,40 @@ function makeDisplacementMap(w, h, r, bezel) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
   const img = ctx.createImageData(w, h);
+  const hw = w / 2;
+  const hh = h / 2;
+  const rx = hw - r;
+  const ry = hh - r;
+  const eps = 0.5;
 
   const sdf = (x, y) => {
-    const qx = Math.abs(x - w / 2) - (w / 2 - r);
-    const qy = Math.abs(y - h / 2) - (h / 2 - r);
+    const qx = Math.abs(x - hw) - rx;
+    const qy = Math.abs(y - hh) - ry;
     return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
   };
 
   for (let y = 0; y < h; y++) {
+    const py = y + 0.5;
     for (let x = 0; x < w; x++) {
-      const inset = -sdf(x, y);
+      const px = x + 0.5;
+      const inset = -sdf(px, py);
       let dx = 0;
       let dy = 0;
       if (inset > 0 && inset < bezel) {
-        const nx = sdf(x + 1, y) - sdf(x - 1, y);
-        const ny = sdf(x, y + 1) - sdf(x, y - 1);
+        const nx = sdf(px + eps, py) - sdf(px - eps, py);
+        const ny = sdf(px, py + eps) - sdf(px, py - eps);
         const len = Math.hypot(nx, ny) || 1;
+        // Normalized rim coordinate: 0 where flat center starts, 1 at outer rim
         const t = 1 - inset / bezel;
-        const strength = t * t;
+        // Smooth C1 convex bezel profile (zero slope at flat center, smooth ramp to rim)
+        const smooth = t * t * (3 - 2 * t);
+        const strength = smooth * smooth;
         dx = (-nx / len) * strength;
         dy = (-ny / len) * strength;
       }
       const i = (y * w + x) * 4;
-      img.data[i] = 128 + dx * 127;
-      img.data[i + 1] = 128 + dy * 127;
+      img.data[i] = Math.round(128 + dx * 127);
+      img.data[i + 1] = Math.round(128 + dy * 127);
       img.data[i + 2] = 128;
       img.data[i + 3] = 255;
     }
@@ -86,17 +103,28 @@ function filterFor(el) {
   if (!filter) {
     filter = document.createElementNS(SVG_NS, 'filter');
     filter.id = el.dataset.lgFilter;
-    filter.setAttribute('x', '0');
-    filter.setAttribute('y', '0');
-    filter.setAttribute('width', '100%');
-    filter.setAttribute('height', '100%');
+    // Slight padding prevents edge-clipping tears when sampling near pill corners
+    filter.setAttribute('x', '-4%');
+    filter.setAttribute('y', '-18%');
+    filter.setAttribute('width', '108%');
+    filter.setAttribute('height', '136%');
+    filter.setAttribute('filterUnits', 'objectBoundingBox');
+    filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
     filter.setAttribute('color-interpolation-filters', 'sRGB');
 
     const image = document.createElementNS(SVG_NS, 'feImage');
     image.setAttribute('x', '0');
     image.setAttribute('y', '0');
     image.setAttribute('preserveAspectRatio', 'none');
-    image.setAttribute('result', 'map');
+    image.setAttribute('result', 'rawMap');
+
+    // Smooth ONLY the displacement map (NOT SourceGraphic!) to eliminate 8-bit stair-step tearing.
+    // The backdrop text stays 100% razor sharp with zero blur.
+    const smoothMap = document.createElementNS(SVG_NS, 'feGaussianBlur');
+    smoothMap.setAttribute('in', 'rawMap');
+    smoothMap.setAttribute('stdDeviation', '1.15');
+    smoothMap.setAttribute('edgeMode', 'duplicate');
+    smoothMap.setAttribute('result', 'map');
 
     const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
     displace.setAttribute('in', 'SourceGraphic');
@@ -104,7 +132,7 @@ function filterFor(el) {
     displace.setAttribute('xChannelSelector', 'R');
     displace.setAttribute('yChannelSelector', 'G');
 
-    filter.append(image, displace);
+    filter.append(image, smoothMap, displace);
     defs.append(filter);
   }
   return filter;
@@ -115,26 +143,27 @@ async function refract(el) {
   const h = el.offsetHeight;
   if (!w || !h) return;
 
-  // Cap map resolution for huge elements to keep generation crisp & fast
-  const downscale = w > 720 ? 0.5 : 1;
-  const mw = Math.max(16, Math.round(w * downscale));
-  const mh = Math.max(16, Math.round(h * downscale));
+  // Full 1:1 resolution scaled for DPR (capped safely at 2048px wide for crisp performance)
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const resScale = w * dpr <= 2048 ? dpr : Math.max(1, 2048 / w);
+  const mw = Math.max(32, Math.round(w * resScale));
+  const mh = Math.max(32, Math.round(h * resScale));
   const radius = Math.min(
     parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
     w / 2,
     h / 2
   );
-  const bezel = Number(el.dataset.bezel ?? 16);
-  const scale = Number(el.dataset.scale ?? 48);
+  const bezel = Number(el.dataset.bezel ?? 12);
+  const scale = Number(el.dataset.scale ?? 22);
   const blurPx = el.dataset.blur !== undefined ? Number(el.dataset.blur) : 4;
-  const saturatePct = Number(el.dataset.saturate ?? (blurPx === 0 ? 145 : 165));
-  const key = `${mw}x${mh}x${Math.round(radius * downscale)}x${bezel}x${scale}x${blurPx}x${saturatePct}`;
+  const saturatePct = Number(el.dataset.saturate ?? (blurPx === 0 ? 150 : 165));
+  const key = `${mw}x${mh}x${Math.round(radius * resScale)}x${bezel}x${scale}x${blurPx}x${saturatePct}`;
   if (applied.get(el) === key) return;
 
   const run = {};
   pending.set(el, run);
   const filter = filterFor(el);
-  const url = makeDisplacementMap(mw, mh, radius * downscale, Math.max(4, bezel * downscale));
+  const url = makeDisplacementMap(mw, mh, radius * resScale, Math.max(4, bezel * resScale));
   if (!url) return;
 
   const probe = new Image();
@@ -147,7 +176,8 @@ async function refract(el) {
   if (pending.get(el) !== run) return;
   applied.set(el, key);
 
-  const [image, displace] = filter.children;
+  const image = filter.querySelector('feImage');
+  const displace = filter.querySelector('feDisplacementMap');
   image.setAttribute('width', String(w));
   image.setAttribute('height', String(h));
   image.setAttribute('href', url);

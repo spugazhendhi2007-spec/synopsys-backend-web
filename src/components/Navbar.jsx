@@ -99,9 +99,9 @@ export function Navbar({ scrollProgress = 0 }) {
           aria-label="Primary navigation"
           data-refract
           data-blur="0"
-          data-saturate="145"
-          data-bezel="14"
-          data-scale="36"
+          data-saturate="155"
+          data-bezel="7"
+          data-scale="10"
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
           } flex items-center justify-between gap-3 rounded-full px-3 py-2 sm:px-4 transition-colors duration-200 ${
