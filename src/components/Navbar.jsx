@@ -149,14 +149,12 @@ export function Navbar({ scrollProgress = 0 }) {
 
   return (
     <header className="no-print fixed top-0 left-0 right-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
-      {/* Subtle tap-to-close scrim behind expanded mobile header so crystal-clear glass stays effortless to read */}
-      {!isSubPage && (
+      {/* Invisible tap-outside closer (ZERO blur, ZERO tint — page behind stays 100% sharp) */}
+      {!isSubPage && menuOpen && (
         <div
           aria-hidden="true"
           onClick={() => setMenuOpen(false)}
-          className={`md:hidden fixed inset-0 z-0 transition-opacity duration-250 ${
-            overDark ? 'nav-mobile-scrim-dark' : 'nav-mobile-scrim'
-          } ${menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+          className="md:hidden fixed inset-0 z-0 bg-transparent pointer-events-auto"
         />
       )}
 
@@ -178,13 +176,13 @@ export function Navbar({ scrollProgress = 0 }) {
           aria-label="Primary navigation"
           data-refract
           data-chromatic="false"
-          data-blur="0"
-          data-saturate="150"
+          data-blur={menuOpen ? '16' : '0'}
+          data-saturate="145"
           data-bezel={menuOpen ? '14' : '16'}
           data-scale={menuOpen ? '10' : '22'}
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
-          } rounded-[30px] px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
+          } ${menuOpen ? 'is-menu-open' : ''} rounded-[30px] px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
             scrolled && !overDark ? 'shadow-[0_14px_38px_rgba(25,13,42,0.1)]' : ''
           }`}
         >
