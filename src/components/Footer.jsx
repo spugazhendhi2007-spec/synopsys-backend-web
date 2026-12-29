@@ -71,15 +71,23 @@ export function Footer() {
           <div className="md:col-span-4 space-y-4">
             <div className="text-[0.82rem] font-medium text-white/55">Ready to join?</div>
             <p className="text-[0.94rem] text-white/80 leading-relaxed">
-              Fee is ₹1,000 per participant (₹1,500 with optional campus accommodation). Open to students, faculty, and industry professionals.
+              Two-day workshop fee is ₹1,000 per participant. Optional accommodation (₹500 per 24h) is requested in the form and arranged separately by volunteers.
             </p>
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-2 rounded-full bg-white text-[#230F35] hover:bg-[#F2ECF8] px-5 py-2.5 text-[0.9rem] font-semibold press-tactile transition-colors"
-            >
-              Register for workshop
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-2 rounded-full bg-white text-[#230F35] hover:bg-[#F2ECF8] px-5 py-2.5 text-[0.9rem] font-semibold press-tactile transition-colors"
+              >
+                Register for workshop
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/admin"
+                className="inline-flex items-center px-3.5 py-2 text-[0.84rem] text-white/65 hover:text-white transition-colors"
+              >
+                Admin portal
+              </Link>
+            </div>
           </div>
         </div>
 

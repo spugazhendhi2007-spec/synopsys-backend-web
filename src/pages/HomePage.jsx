@@ -17,21 +17,19 @@ const MARQUEE_ITEMS = [
   'icc2_shell Physical Design',
   'SIET Coimbatore · EE (VDT)',
   'Floorplan · Place · CTS · Route',
-  '₹1,000 Base · +₹500 Stay',
+  '₹1,000 Workshop · Optional Stay',
 ];
 
 const KEY_NUMERALS = [
   { value: '2', label: 'Intensive lab days', sub: '21 & 22 Jan 2027' },
   { value: '14h', label: 'Hands-on terminal time', sub: 'Live EDA workstations' },
   { value: '2', label: 'Core Synopsys shells', sub: 'dc_shell & icc2_shell' },
-  { value: '₹1,000', label: 'Registration fee', sub: '+₹500 optional stay' },
+  { value: '₹1,000', label: 'Workshop fee', sub: 'Accommodation billed later' },
 ];
 
 export function HomePage({ onScrollProgress }) {
   const pageRef = useRef(null);
   const [previewStay, setPreviewStay] = useState(false);
-
-  const previewFee = WORKSHOP.fees.base + (previewStay ? WORKSHOP.fees.accommodation : 0);
 
   useGSAP(
     () => {
@@ -540,49 +538,45 @@ export function HomePage({ onScrollProgress }) {
                 <div className="h-1.5 bg-gradient-to-r from-[#3B185A] via-[#5A2982] to-[#9158C7]" />
                 <div className="p-7 sm:p-9">
                   <div className="text-[0.84rem] font-medium text-[#5A2982]">
-                    Individual registration · 21–22 Jan 2027
+                    Two-day workshop · 21–22 Jan 2027
                   </div>
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="font-display text-[3.1rem] sm:text-[3.5rem] font-semibold tracking-[-0.045em] leading-none text-[#120F1A] tabular-nums">
-                      {formatINR(previewFee)}
+                      {formatINR(WORKSHOP.fees.base)}
                     </span>
                     <span className="text-[0.92rem] text-[#5A5368]">per person</span>
                   </div>
+                  <p className="text-[0.85rem] text-[#484256] mt-3 leading-relaxed">
+                    {WORKSHOP.fees.note}
+                  </p>
 
-                  <div className="mt-6 pt-6 border-t border-[#120F1A]/10 space-y-3">
-                    <label className="block text-[0.84rem] font-medium text-[#2E293B]" htmlFor="fee-preview-select">
-                      Need campus accommodation?
+                  <div className="mt-6 pt-5 border-t border-[#120F1A]/10">
+                    <label className="flex items-start gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={previewStay}
+                        onChange={(e) => setPreviewStay(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#5A2982] rounded"
+                      />
+                      <span className="text-[0.88rem] text-[#211C2C] leading-snug">
+                        <strong className="font-semibold">I need optional accommodation</strong>
+                        <span className="block text-[0.8rem] text-[#5A5368] mt-1">
+                          ₹500 per person per 24 hours from check-in. <strong>Not added to checkout</strong> — volunteers will contact you separately for payment.
+                        </span>
+                      </span>
                     </label>
-                    <select
-                      id="fee-preview-select"
-                      value={previewStay ? 'Yes' : 'No'}
-                      onChange={(e) => setPreviewStay(e.target.value === 'Yes')}
-                      className="field-input"
-                    >
-                      <option value="No">No — Workshop only ({formatINR(WORKSHOP.fees.base)})</option>
-                      <option value="Yes">
-                        Yes — Add accommodation +{formatINR(WORKSHOP.fees.accommodation)} ({formatINR(WORKSHOP.fees.base + WORKSHOP.fees.accommodation)})
-                      </option>
-                    </select>
-                    <p className="text-[0.82rem] text-[#5A5368] leading-relaxed">
-                      {previewStay ? WORKSHOP.fees.accommodationNote : WORKSHOP.fees.note}
-                    </p>
                   </div>
 
-                  <div className="mt-7 space-y-2 text-[0.88rem] text-[#332E40] pb-6 border-b border-[#120F1A]/10">
+                  <div className="mt-6 space-y-2 text-[0.88rem] text-[#332E40] pb-6 border-b border-[#120F1A]/10">
                     <div className="flex justify-between">
-                      <span>Workshop fee</span>
-                      <span className="tabular-nums font-medium">{formatINR(WORKSHOP.fees.base)}</span>
+                      <span>Workshop fee (paid now)</span>
+                      <span className="tabular-nums font-semibold text-[#120F1A]">{formatINR(WORKSHOP.fees.base)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Accommodation</span>
-                      <span className="tabular-nums font-medium">
-                        {previewStay ? `+${formatINR(WORKSHOP.fees.accommodation)}` : '₹0'}
+                      <span className="font-medium text-[#5A2982]">
+                        {previewStay ? 'Requested (pay later)' : 'Not requested'}
                       </span>
-                    </div>
-                    <div className="flex justify-between pt-2 text-[#120F1A] font-semibold">
-                      <span>Total payable via UPI</span>
-                      <span className="tabular-nums">{formatINR(previewFee)}</span>
                     </div>
                   </div>
 
@@ -594,7 +588,7 @@ export function HomePage({ onScrollProgress }) {
                     <ArrowUpRight className="w-4 h-4" />
                   </Link>
                   <p className="text-[0.78rem] text-[#686178] text-center mt-3">
-                    Payment via UPI QR + Transaction ID &amp; screenshot upload
+                    Pay {formatINR(WORKSHOP.fees.base)} via UPI QR + UTR &amp; screenshot upload
                   </p>
                 </div>
               </div>
@@ -707,7 +701,7 @@ export function HomePage({ onScrollProgress }) {
             Step into real Synopsys backend flows.
           </h2>
           <p className="body-lead text-white/78 mt-6 max-w-xl mx-auto">
-            21 &amp; 22 January 2027 · {WORKSHOP.brand.institutionShort} Coimbatore. ₹1,000 base fee, or ₹1,500 with campus accommodation.
+            21 &amp; 22 January 2027 · {WORKSHOP.brand.institutionShort} Coimbatore. ₹1,000 workshop fee. Optional accommodation (₹500 / 24h) is arranged separately by volunteers.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link

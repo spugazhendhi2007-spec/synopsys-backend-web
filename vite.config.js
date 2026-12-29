@@ -8,5 +8,13 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          xlsx: ['xlsx'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
   },
 });

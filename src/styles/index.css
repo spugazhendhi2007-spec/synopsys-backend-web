@@ -450,36 +450,38 @@ body {
   transform: scale(0.972);
 }
 
-/* Form controls (solid, crisp, WCAG accessible) */
-.field-input {
-  width: 100%;
-  border-radius: 13px;
-  border: 1px solid rgba(18, 15, 26, 0.16);
-  background-color: #ffffff;
-  color: var(--ink-primary);
-  padding: 0.8rem 0.98rem;
-  font-size: 0.95rem;
-  line-height: 1.4;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
-}
+/* Form controls (solid, crisp, WCAG accessible — inside @layer components so Tailwind utilities override cleanly) */
+@layer components {
+  .field-input {
+    width: 100%;
+    border-radius: 13px;
+    border: 1px solid rgba(18, 15, 26, 0.16);
+    background-color: #ffffff;
+    color: var(--ink-primary);
+    padding: 0.8rem 0.98rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
 
-.field-input::placeholder {
-  color: #8b859a;
-}
+  .field-input::placeholder {
+    color: #8b859a;
+  }
 
-.field-input:hover {
-  border-color: rgba(90, 41, 130, 0.42);
-}
+  .field-input:hover {
+    border-color: rgba(90, 41, 130, 0.42);
+  }
 
-.field-input:focus {
-  outline: none;
-  border-color: var(--violet-700);
-  box-shadow: 0 0 0 3px rgba(90, 41, 130, 0.16);
-}
+  .field-input:focus {
+    outline: none;
+    border-color: var(--violet-700);
+    box-shadow: 0 0 0 3px rgba(90, 41, 130, 0.16);
+  }
 
-.field-input.has-error {
-  border-color: #b42318;
-  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+  .field-input.has-error {
+    border-color: #b42318;
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+  }
 }
 
 /* Smooth interruptible FAQ accordion */

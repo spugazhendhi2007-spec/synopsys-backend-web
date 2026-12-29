@@ -58,15 +58,16 @@ export const WORKSHOP = {
     currency: 'INR',
     symbol: '₹',
     base: 1000,
-    accommodation: 500,
-    note: 'Includes workshop kit, lab workstation access, working lunch, refreshments, and participation certificate.',
-    accommodationNote: 'Hostel / guest accommodation on campus for the night of 21 January 2027 (optional, +₹500).',
+    accommodation: 500, // ₹500 per person per 24 hours — billed separately later
+    note: 'Includes 2-day workshop kit, lab workstation access, working lunch, refreshments, and participation certificate.',
+    accommodationNote:
+      'Optional accommodation (₹500 per person per 24 hours, counted from actual check-in time). Tick the accommodation checkbox during registration — do not pay this fee at checkout; volunteers will contact you separately.',
   },
 
   registration: {
-    // Paste your deployed Google Apps Script Web App URL here:
-    // See google-apps-script/README.md for 5-step setup.
-    webhookUrl: '',
+    // Configure Supabase via .env.local (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY).
+    // See supabase/README.md for 5-step setup. No Google Apps Script / Sheets used.
+    consentVersion: 'v1.0-2027',
     // Replace with your official department UPI ID & drop QR image in public/assets/upi-qr.png
     upiId: 'sieteevdt@upi', // placeholder
     upiPayeeName: 'SIET Dept of EE VDT', // placeholder
@@ -78,8 +79,8 @@ export const WORKSHOP = {
   heroStats: [
     { label: 'Dates', value: '21–22 Jan 2027' },
     { label: 'Tools Covered', value: 'dc_shell & icc2_shell' },
-    { label: 'Registration Fee', value: '₹1,000' },
-    { label: 'Accommodation', value: '+₹500 Optional' },
+    { label: 'Workshop Fee', value: '₹1,000' },
+    { label: 'Accommodation', value: 'Optional (₹500 / 24h)' },
   ],
 
   assets: {
@@ -282,7 +283,7 @@ export const WORKSHOP = {
     'Verified participation certificate from Dept. of EE (VDT), SIET',
     'Workshop Tcl lab manual and reference script templates',
     'Working lunch and refreshments on both 21 & 22 January 2027',
-    'Optional campus accommodation for ₹500 additional',
+    'Optional accommodation request (₹500 per 24h, arranged separately by volunteers)',
   ],
 
   travel: [
@@ -297,8 +298,8 @@ export const WORKSHOP = {
       a: 'This workshop focuses exclusively on two Synopsys backend shells: dc_shell (Design Compiler) on Day 1 for logic synthesis, and icc2_shell (IC Compiler II) on Day 2 for floorplanning, power planning, placement, clock tree synthesis, and routing.',
     },
     {
-      q: 'What is the total fee with and without accommodation?',
-      a: 'The registration fee is ₹1,000 per person. If you need accommodation, select "Yes (+₹500)" in the registration form dropdown and the total becomes ₹1,500. Both amounts are paid via UPI with your Transaction ID and payment screenshot uploaded on the registration page.',
+      q: 'How do the workshop fee and optional accommodation work?',
+      a: 'The two-day workshop fee is ₹1,000 per person, paid via UPI inside the registration form. Accommodation is optional at ₹500 per person per 24 hours (counted from your actual check-in time, not by calendar date or midnight). Simply tick the accommodation checkbox in the form — do NOT pay the accommodation fee at checkout. Our accommodation volunteers will contact you separately to confirm availability and payment.',
     },
     {
       q: 'Do I need to bring my own laptop with Synopsys installed?',

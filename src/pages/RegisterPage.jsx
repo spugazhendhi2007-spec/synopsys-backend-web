@@ -12,9 +12,14 @@ import {
   Loader2,
   QrCode,
   ExternalLink,
+  BedDouble,
+  ShieldCheck,
 } from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
 import { RegistrationPass } from '../components/RegistrationPass';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { calculateStayPeriods, ACCOMMODATION_RATE_PER_24H } from '../lib/accommodation';
+import { getPublicEventStatus, submitRegistration } from '../lib/workshopApi';
 
 const CATEGORIES = [
   {
@@ -40,22 +45,16 @@ const CATEGORIES = [
   },
 ];
 
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
-    reader.readAsDataURL(file);
-  });
-}
+const DEFAULT_CHECK_IN = '2027-01-21T08:30';
+const DEFAULT_CHECK_OUT = '2027-01-22T08:30';
 
 export function RegisterPage() {
   const [searchParams] = useSearchParams();
-  const initialStay = searchParams.get('accommodation') === 'yes' ? 'Yes' : 'No';
+  const initialNeedStay = searchParams.get('accommodation') === 'yes';
 
   const pageRef = useRef(null);
-  const feeDisplayRef = useRef(null);
-  const animatedFeeObj = useRef({ value: initialStay === 'Yes' ? WORKSHOP.fees.base + WORKSHOP.fees.accommodation : WORKSHOP.fees.base });
+  const [eventStatus, setEventStatus] = useState(null);
+  const [statusLoading, setStatusLoading] = useState(true);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -64,36 +63,66 @@ export function RegisterPage() {
     category: 'Student',
     organization: '',
     roleDetail: '',
-    needAccommodation: initialStay,
-    upiTransactionId: '',
+    needAccommodation: initialNeedStay,
+    accommodationCheckIn: DEFAULT_CHECK_IN,
+    accommodationCheckOut: DEFAULT_CHECK_OUT,
+    upiUtr: '',
+    consentAccepted: false,
   });
-  const [screenshot, setScreenshot] = useState(null); // { file, previewUrl, base64 }
+
+  const [proofFile, setProofFile] = useState(null);
+  const [proofPreview, setProofPreview] = useState('');
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState(null);
 
-  const totalFee =
-    WORKSHOP.fees.base + (form.needAccommodation === 'Yes' ? WORKSHOP.fees.accommodation : 0);
-
+  const eventFee = eventStatus?.eventFeeInr ?? WORKSHOP.fees.base;
+  const accommodationEnabled = eventStatus?.accommodationEnabled ?? true;
   const activeCategory = CATEGORIES.find((c) => c.value === form.category) || CATEGORIES[0];
+
+  const stayEstimate = form.needAccommodation
+    ? calculateStayPeriods(form.accommodationCheckIn, form.accommodationCheckOut)
+    : { valid: true, hours: 0, periods: 0, estimatedFee: 0, error: '' };
 
   const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
     WORKSHOP.registration.upiId
-  )}&pn=${encodeURIComponent(WORKSHOP.registration.upiPayeeName)}&am=${totalFee}&cu=INR&tn=${encodeURIComponent(
-    `SIET Synopsys Workshop ${form.needAccommodation === 'Yes' ? 'with stay' : 'pass'}`
+  )}&pn=${encodeURIComponent(WORKSHOP.registration.upiPayeeName)}&am=${eventFee}&cu=INR&tn=${encodeURIComponent(
+    'SIET Synopsys Backend Workshop'
   )}`;
 
-  // Entrance choreography (always legible immediately — animate transform, never hide form fields)
+  useEffect(() => {
+    let active = true;
+    getPublicEventStatus()
+      .then((data) => {
+        if (active) setEventStatus(data);
+      })
+      .catch(() => {
+        if (active) setEventStatus(null);
+      })
+      .finally(() => {
+        if (active) setStatusLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (proofPreview) URL.revokeObjectURL(proofPreview);
+    };
+  }, [proofPreview]);
+
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('.reg-reveal', {
-          y: 16,
-          duration: 0.45,
-          stagger: 0.045,
+          y: 14,
+          duration: 0.42,
+          stagger: 0.04,
           ease: 'power3.out',
           clearProps: 'transform',
         });
@@ -102,28 +131,6 @@ export function RegisterPage() {
     },
     { scope: pageRef }
   );
-
-  // Smooth numeric counter transition when Accommodation changes totalFee
-  useEffect(() => {
-    const el = feeDisplayRef.current;
-    if (!el) return;
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) {
-      animatedFeeObj.current.value = totalFee;
-      el.textContent = formatINR(totalFee);
-      return;
-    }
-    const tween = gsap.to(animatedFeeObj.current, {
-      value: totalFee,
-      duration: 0.42,
-      ease: 'power3.out',
-      onUpdate: () => {
-        const snapped = Math.round(animatedFeeObj.current.value);
-        el.textContent = formatINR(snapped);
-      },
-    });
-    return () => tween.kill();
-  }, [totalFee]);
 
   const updateField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -137,6 +144,20 @@ export function RegisterPage() {
     setSubmitError('');
   };
 
+  const toggleAccommodation = (checked) => {
+    setForm((prev) => ({
+      ...prev,
+      needAccommodation: checked,
+      accommodationCheckIn: checked ? prev.accommodationCheckIn || DEFAULT_CHECK_IN : DEFAULT_CHECK_IN,
+      accommodationCheckOut: checked ? prev.accommodationCheckOut || DEFAULT_CHECK_OUT : DEFAULT_CHECK_OUT,
+    }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.accommodation;
+      return next;
+    });
+  };
+
   const handleCopyUpi = async () => {
     try {
       await navigator.clipboard.writeText(WORKSHOP.registration.upiId);
@@ -147,36 +168,35 @@ export function RegisterPage() {
     }
   };
 
-  const handleFileChange = async (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const maxBytes = WORKSHOP.registration.maxFileSizeMB * 1024 * 1024;
-    if (!file.type.startsWith('image/')) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
       setErrors((prev) => ({ ...prev, screenshot: 'Upload a PNG, JPG, or WEBP payment screenshot.' }));
       return;
     }
     if (file.size > maxBytes) {
       setErrors((prev) => ({
         ...prev,
-        screenshot: `Image must be under ${WORKSHOP.registration.maxFileSizeMB} MB.`,
+        screenshot: `Screenshot must be under ${WORKSHOP.registration.maxFileSizeMB} MB.`,
       }));
       return;
     }
-    try {
-      const base64 = await fileToBase64(file);
-      setScreenshot({ file, previewUrl: base64, base64 });
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next.screenshot;
-        return next;
-      });
-    } catch (err) {
-      setErrors((prev) => ({ ...prev, screenshot: err.message }));
-    }
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProofFile(file);
+    setProofPreview(URL.createObjectURL(file));
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.screenshot;
+      return next;
+    });
   };
 
   const clearScreenshot = () => {
-    setScreenshot(null);
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+    setProofFile(null);
+    setProofPreview('');
   };
 
   const validate = () => {
@@ -189,7 +209,7 @@ export function RegisterPage() {
     }
     const digits = form.phone.replace(/\D/g, '');
     if (digits.length < 10 || digits.length > 13) {
-      next.phone = 'Enter a valid 10-digit WhatsApp or mobile number.';
+      next.phone = 'Enter a valid 10-digit mobile or WhatsApp number.';
     }
     if (!form.organization.trim()) {
       next.organization = `Enter your ${activeCategory.orgLabel.toLowerCase()}.`;
@@ -197,11 +217,17 @@ export function RegisterPage() {
     if (!form.roleDetail.trim()) {
       next.roleDetail = `Enter your ${activeCategory.roleLabel.toLowerCase()}.`;
     }
-    if (!form.upiTransactionId.trim() || form.upiTransactionId.trim().length < 8) {
-      next.upiTransactionId = 'Enter the UPI Transaction ID / UTR (at least 8 characters).';
+    if (accommodationEnabled && form.needAccommodation && !stayEstimate.valid) {
+      next.accommodation = stayEstimate.error;
     }
-    if (!screenshot) {
-      next.screenshot = 'Attach your UPI payment screenshot so the team can verify it.';
+    if (!form.upiUtr.trim() || form.upiUtr.trim().length < 8) {
+      next.upiUtr = 'Enter the UPI Transaction ID / UTR (at least 8 characters).';
+    }
+    if (!proofFile) {
+      next.screenshot = 'Attach your UPI payment screenshot for verification.';
+    }
+    if (!form.consentAccepted) {
+      next.consentAccepted = 'Please confirm the registration and payment verification terms.';
     }
     setErrors(next);
     return next;
@@ -218,57 +244,28 @@ export function RegisterPage() {
     }
 
     setSubmitting(true);
-    const payload = {
-      ...form,
-      fullName: form.fullName.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      organization: form.organization.trim(),
-      roleDetail: form.roleDetail.trim(),
-      upiTransactionId: form.upiTransactionId.trim(),
-      totalFee,
-      screenshotBase64: screenshot.base64,
-      screenshotMimeType: screenshot.file.type,
-      screenshotFileName: screenshot.file.name,
-    };
-
     try {
-      const webhookUrl = WORKSHOP.registration.webhookUrl.trim();
-      if (!webhookUrl) {
-        // Honest local preview mode until the Apps Script URL is configured
-        await new Promise((r) => setTimeout(r, 650));
-        const demoId = `PREVIEW-${Math.floor(100000 + Math.random() * 899999)}`;
-        setSubmittedRecord({
-          ...payload,
-          regId: demoId,
-          isDemo: true,
-        });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-
-      const res = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'The registration sheet did not accept the submission.');
-      }
-
-      setSubmittedRecord({
-        ...payload,
-        regId: data.regId,
-        totalFee: data.totalFee ?? totalFee,
-        isDemo: false,
-      });
+      const result = await submitRegistration(
+        {
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          category: form.category,
+          organization: form.organization.trim(),
+          roleDetail: form.roleDetail.trim(),
+          upiUtr: form.upiUtr.trim(),
+          consentVersion: WORKSHOP.registration.consentVersion,
+          needAccommodation: accommodationEnabled && form.needAccommodation,
+          accommodationCheckIn: form.accommodationCheckIn,
+          accommodationCheckOut: form.accommodationCheckOut,
+        },
+        proofFile
+      );
+      setSubmittedRecord(result);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSubmitError(
-        err?.message ||
-          'Unable to submit registration right now. Check your internet connection and retry, or contact the EE (VDT) coordinators.'
+        err?.message || 'Unable to submit registration right now. Check your connection and retry.'
       );
     } finally {
       setSubmitting(false);
@@ -277,395 +274,485 @@ export function RegisterPage() {
 
   if (submittedRecord) {
     return (
-      <main className="min-h-screen pt-28 sm:pt-32 pb-20 px-5 sm:px-8 bg-[#F8F8FB]">
+      <main className="min-h-screen pt-24 sm:pt-32 pb-20 px-4 sm:px-8 bg-[#F7F6FA]">
         <RegistrationPass record={submittedRecord} />
       </main>
     );
   }
 
+  const isClosed = eventStatus && eventStatus.effectiveState !== 'open';
+
   return (
-    <main ref={pageRef} className="min-h-screen overflow-x-clip pt-28 sm:pt-32 pb-24 bg-[#F8F8FB]">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="reg-reveal mb-8">
+    <main ref={pageRef} className="min-h-screen overflow-x-clip pt-24 sm:pt-32 pb-24 bg-[#F7F6FA]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8">
+        <div className="reg-reveal mb-6">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-[0.9rem] font-medium text-[#5A5368] hover:text-[#5A2982] transition-colors"
+            className="inline-flex items-center gap-1.5 text-[0.88rem] font-medium text-[#5A5368] hover:text-[#5A2982] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to workshop details
           </Link>
         </div>
 
-        <div className="reg-reveal max-w-2xl mb-10 sm:mb-12">
-          <h1 className="display-lg text-[#14121B]">
+        <div className="reg-reveal max-w-2xl mb-7 sm:mb-10">
+          <h1 className="display-lg text-[#120F1A]">
             Register for the workshop
           </h1>
-          <p className="body-lead text-[#4A4557] mt-3">
-            {WORKSHOP.event.datesDisplay} · {WORKSHOP.brand.institutionShort} {WORKSHOP.brand.departmentShort}, Coimbatore.
-            Complete your details, pay via UPI, and attach the screenshot.
+          <p className="body-lead text-[#484256] mt-2.5">
+            Two-day hands-on workshop ({WORKSHOP.event.datesDisplay}) · <span className="font-mono-code text-[#5A2982] text-[0.92em]">dc_shell</span> &amp; <span className="font-mono-code text-[#5A2982] text-[0.92em]">icc2_shell</span>.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left column — Essential Form Fields */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Step 1: Participant details */}
-            <section className="reg-reveal rounded-[26px] bg-white border border-[#14121B]/10 p-6 sm:p-8 space-y-5">
-              <div className="pb-4 border-b border-[#14121B]/8">
-                <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-[#14121B]">
-                  Participant details
-                </h2>
-                <p className="text-[0.86rem] text-[#5A5368] mt-1">
-                  Used for workshop attendance, lab login, and your certificate.
-                </p>
-              </div>
+        {/* Status notice */}
+        {!statusLoading && eventStatus && (
+          <div
+            className={`reg-reveal mb-6 rounded-2xl px-4 py-3 text-[0.85rem] border flex flex-wrap items-center justify-between gap-2 ${
+              isClosed
+                ? 'bg-[#FEF3F2] border-[#B42318]/25 text-[#912018]'
+                : 'bg-white border-[#120F1A]/10 text-[#332E40]'
+            }`}
+          >
+            <span className="font-medium">
+              {isClosed
+                ? eventStatus.effectiveState === 'full'
+                  ? 'All workshop seats are currently filled.'
+                  : eventStatus.effectiveState === 'closed_deadline'
+                  ? 'The registration deadline has passed.'
+                  : eventStatus.closedReason || 'Registrations are currently closed by the organizers.'
+                : `Registrations open · ${eventStatus.availableSeats} of ${eventStatus.seatCapacity} seats available`}
+            </span>
+            {!isSupabaseConfigured && (
+              <span className="text-[0.76rem] font-medium px-2.5 py-0.5 rounded-full bg-[#F2ECF8] text-[#5A2982]">
+                Preview mode
+              </span>
+            )}
+          </div>
+        )}
 
-              <div>
-                <label htmlFor="field-fullName" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                  Full name
-                </label>
-                <input
-                  id="field-fullName"
-                  type="text"
-                  autoComplete="name"
-                  value={form.fullName}
-                  onChange={(e) => updateField('fullName', e.target.value)}
-                  placeholder="Enter your full name"
-                  className={`field-input ${errors.fullName ? 'has-error' : ''}`}
-                />
-                {errors.fullName && (
-                  <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.fullName}</p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="field-email" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                    Email address
-                  </label>
-                  <input
-                    id="field-email"
-                    type="email"
-                    autoComplete="email"
-                    value={form.email}
-                    onChange={(e) => updateField('email', e.target.value)}
-                    placeholder="you@example.com"
-                    className={`field-input ${errors.email ? 'has-error' : ''}`}
-                  />
-                  {errors.email && (
-                    <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.email}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="field-phone" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                    Mobile / WhatsApp number
-                  </label>
-                  <input
-                    id="field-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    value={form.phone}
-                    onChange={(e) => updateField('phone', e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className={`field-input ${errors.phone ? 'has-error' : ''}`}
-                  />
-                  {errors.phone && (
-                    <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.phone}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="field-category" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                  Participant category
-                </label>
-                <select
-                  id="field-category"
-                  value={form.category}
-                  onChange={(e) => updateField('category', e.target.value)}
-                  className="field-input"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.value}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="field-organization" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                    {activeCategory.orgLabel}
-                  </label>
-                  <input
-                    id="field-organization"
-                    type="text"
-                    value={form.organization}
-                    onChange={(e) => updateField('organization', e.target.value)}
-                    placeholder={activeCategory.orgPlaceholder}
-                    className={`field-input ${errors.organization ? 'has-error' : ''}`}
-                  />
-                  {errors.organization && (
-                    <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.organization}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="field-roleDetail" className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                    {activeCategory.roleLabel}
-                  </label>
-                  <input
-                    id="field-roleDetail"
-                    type="text"
-                    value={form.roleDetail}
-                    onChange={(e) => updateField('roleDetail', e.target.value)}
-                    placeholder={activeCategory.rolePlaceholder}
-                    className={`field-input ${errors.roleDetail ? 'has-error' : ''}`}
-                  />
-                  {errors.roleDetail && (
-                    <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.roleDetail}</p>
-                  )}
-                </div>
-              </div>
-
-              {/* Accommodation Dropdown (+₹500) */}
-              <div className="pt-2">
-                <label
-                  htmlFor="field-needAccommodation"
-                  className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5"
-                >
-                  Need accommodation?
-                </label>
-                <select
-                  id="field-needAccommodation"
-                  value={form.needAccommodation}
-                  onChange={(e) => updateField('needAccommodation', e.target.value)}
-                  className="field-input"
-                >
-                  <option value="No">No — Workshop only ({formatINR(WORKSHOP.fees.base)})</option>
-                  <option value="Yes">
-                    Yes — Add campus accommodation +{formatINR(WORKSHOP.fees.accommodation)} ({formatINR(WORKSHOP.fees.base + WORKSHOP.fees.accommodation)})
-                  </option>
-                </select>
-                <p className="mt-1.5 text-[0.8rem] text-[#5A5368]">
-                  {form.needAccommodation === 'Yes'
-                    ? WORKSHOP.fees.accommodationNote
-                    : 'Selecting Yes adds ₹500 to your UPI total.'}
-                </p>
-              </div>
-            </section>
-
-            {/* Step 2: Payment Proof */}
-            <section className="reg-reveal rounded-[26px] bg-white border border-[#14121B]/10 p-6 sm:p-8 space-y-5">
-              <div className="pb-4 border-b border-[#14121B]/8">
-                <h2 className="text-[1.15rem] font-semibold tracking-[-0.02em] text-[#14121B]">
-                  Payment verification
-                </h2>
-                <p className="text-[0.86rem] text-[#5A5368] mt-1">
-                  Pay {formatINR(totalFee)} using the UPI details on the right, then enter the reference ID and upload the receipt screenshot.
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="field-upiTransactionId"
-                  className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5"
-                >
-                  UPI Transaction ID / UTR
-                </label>
-                <input
-                  id="field-upiTransactionId"
-                  type="text"
-                  value={form.upiTransactionId}
-                  onChange={(e) => updateField('upiTransactionId', e.target.value)}
-                  placeholder="e.g., 436120984512"
-                  className={`field-input font-mono-code ${errors.upiTransactionId ? 'has-error' : ''}`}
-                />
-                {errors.upiTransactionId && (
-                  <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.upiTransactionId}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-[0.86rem] font-medium text-[#2E293B] mb-1.5">
-                  Payment screenshot (PNG, JPG, WEBP · max {WORKSHOP.registration.maxFileSizeMB} MB)
-                </label>
-
-                {!screenshot ? (
-                  <label
-                    htmlFor="field-screenshot"
-                    className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-8 text-center cursor-pointer transition-colors ${
-                      errors.screenshot
-                        ? 'border-[#B42318] bg-[#FEF3F2]'
-                        : 'border-[#14121B]/22 bg-[#F8F8FB] hover:border-[#5A2982]/60 hover:bg-[#F2ECF8]/55'
-                    }`}
-                  >
-                    <Upload className="w-6 h-6 text-[#5A2982] mb-2" />
-                    <span className="text-[0.94rem] font-medium text-[#14121B]">
-                      Choose payment screenshot
+        {isClosed ? (
+          <div className="rounded-[24px] bg-white border border-[#120F1A]/10 p-7 sm:p-10 max-w-2xl">
+            <h2 className="display-md text-[#120F1A]">Registration unavailable</h2>
+            <p className="text-[0.95rem] text-[#484256] mt-3 leading-relaxed">
+              New registrations are currently paused. If you already paid and need help, contact the EE (VDT) coordinators on the home page.
+            </p>
+            <Link to="/" className="btn-primary-violet mt-6 px-6 py-3 text-[0.92rem]">
+              Back to workshop
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-start">
+            {/* Payment Summary First on Mobile (fast scanning before filling) */}
+            <aside className="lg:order-2 lg:col-span-5 lg:sticky lg:top-28 space-y-4 reg-reveal">
+              <div className="rounded-[24px] overflow-hidden bg-white border border-[#120F1A]/12 shadow-[0_18px_46px_rgba(35,15,53,0.08)]">
+                <div className="h-1.5 bg-gradient-to-r from-[#3B185A] via-[#5A2982] to-[#9158C7]" />
+                <div className="p-5 sm:p-7">
+                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#120F1A]/10">
+                    <div>
+                      <span className="text-[0.82rem] font-medium text-[#5A5368] block">
+                        Event checkout (paid now)
+                      </span>
+                      <span className="text-[0.74rem] text-[#686178]">
+                        2-day workshop · unchanged by stay
+                      </span>
+                    </div>
+                    <span className="font-display text-[2rem] font-semibold tracking-[-0.04em] text-[#5A2982] tabular-nums leading-none">
+                      {formatINR(eventFee)}
                     </span>
-                    <span className="text-[0.8rem] text-[#6A6479] mt-1">
-                      Make sure amount ({formatINR(totalFee)}) and UTR are visible
+                  </div>
+
+                  {/* Separate Accommodation Summary */}
+                  <div className="py-3.5 text-[0.86rem] border-b border-[#120F1A]/10 flex items-center justify-between gap-3">
+                    <span className="text-[#484256]">Optional accommodation</span>
+                    <span className={`font-medium text-right ${form.needAccommodation ? 'text-[#5A2982]' : 'text-[#686178]'}`}>
+                      {form.needAccommodation && stayEstimate.valid
+                        ? `Pay later (${formatINR(stayEstimate.estimatedFee)} est.)`
+                        : 'Not requested'}
                     </span>
+                  </div>
+
+                  {/* UPI QR Block */}
+                  <div className="pt-5 text-center">
+                    <div className="mx-auto w-44 h-44 sm:w-48 sm:h-48 rounded-2xl border border-[#120F1A]/12 bg-[#F7F6FA] flex flex-col items-center justify-center p-4 overflow-hidden">
+                      {WORKSHOP.registration.upiQrImageUrl ? (
+                        <img
+                          src={WORKSHOP.registration.upiQrImageUrl}
+                          alt={`Official UPI QR code to pay ${formatINR(eventFee)}`}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <>
+                          <QrCode className="w-18 h-18 text-[#5A2982]" strokeWidth={1.35} />
+                          <div className="text-[0.74rem] font-semibold text-[#120F1A] mt-2">
+                            Official UPI QR Slot
+                          </div>
+                          <div className="text-[0.68rem] text-[#686178] mt-0.5 leading-snug">
+                            Add public/assets/upi-qr.png before paid launch
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-3.5 text-[0.82rem] text-[#5A5368]">
+                      Payee: <span className="font-semibold text-[#120F1A]">{WORKSHOP.registration.upiPayeeName}</span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#120F1A]/12 bg-[#F7F6FA] px-3.5 py-2.5">
+                      <span className="font-mono-code text-[0.84rem] text-[#120F1A] truncate">
+                        {WORKSHOP.registration.upiId}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
+                      >
+                        {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedUpi ? 'Copied' : 'Copy UPI ID'}
+                      </button>
+                    </div>
+
+                    <a
+                      href={upiDeepLink}
+                      className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
+                    >
+                      Open UPI app ({formatINR(eventFee)})
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hidden lg:block rounded-2xl bg-[#F2EFF8] border border-[#5A2982]/14 p-4 text-[0.82rem] leading-relaxed text-[#361751]">
+                <strong>Review before submitting:</strong> confirm amount ({formatINR(eventFee)}), payee, UTR reference, and receipt screenshot. Payment verification is done manually against bank records.
+              </div>
+            </aside>
+
+            {/* Form Column */}
+            <div className="lg:order-1 lg:col-span-7 space-y-5">
+              {/* 1. Participant details */}
+              <section className="reg-reveal rounded-[24px] bg-white border border-[#120F1A]/10 p-5 sm:p-8 space-y-4">
+                <div className="pb-3.5 border-b border-[#120F1A]/8">
+                  <h2 className="font-display text-[1.16rem] font-semibold tracking-[-0.02em] text-[#120F1A]">
+                    Participant details
+                  </h2>
+                  <p className="text-[0.84rem] text-[#5A5368] mt-0.5">
+                    Used for attendance, lab access, and your certificate.
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="field-fullName" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                    Full name
+                  </label>
+                  <input
+                    id="field-fullName"
+                    type="text"
+                    autoComplete="name"
+                    value={form.fullName}
+                    onChange={(e) => updateField('fullName', e.target.value)}
+                    placeholder="Enter your full name"
+                    className={`field-input ${errors.fullName ? 'has-error' : ''}`}
+                  />
+                  {errors.fullName && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.fullName}</p>}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="field-email" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                      Email address
+                    </label>
                     <input
-                      id="field-screenshot"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleFileChange}
-                      className="sr-only"
+                      id="field-email"
+                      type="email"
+                      autoComplete="email"
+                      value={form.email}
+                      onChange={(e) => updateField('email', e.target.value)}
+                      placeholder="you@example.com"
+                      className={`field-input ${errors.email ? 'has-error' : ''}`}
                     />
+                    {errors.email && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.email}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="field-phone" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                      Mobile / WhatsApp number
+                    </label>
+                    <input
+                      id="field-phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={form.phone}
+                      onChange={(e) => updateField('phone', e.target.value)}
+                      placeholder="98765 43210"
+                      className={`field-input ${errors.phone ? 'has-error' : ''}`}
+                    />
+                    {errors.phone && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.phone}</p>}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="field-category" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                    Participant category
                   </label>
-                ) : (
-                  <div className="rounded-2xl border border-[#14121B]/12 bg-[#F8F8FB] p-3 flex items-center gap-4">
-                    <img
-                      src={screenshot.previewUrl}
-                      alt="Uploaded payment receipt preview"
-                      className="h-20 w-20 rounded-xl object-cover border border-[#14121B]/10 shrink-0"
+                  <select
+                    id="field-category"
+                    value={form.category}
+                    onChange={(e) => updateField('category', e.target.value)}
+                    className="field-input"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.value}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="field-organization" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                      {activeCategory.orgLabel}
+                    </label>
+                    <input
+                      id="field-organization"
+                      type="text"
+                      value={form.organization}
+                      onChange={(e) => updateField('organization', e.target.value)}
+                      placeholder={activeCategory.orgPlaceholder}
+                      className={`field-input ${errors.organization ? 'has-error' : ''}`}
                     />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[0.9rem] font-medium text-[#14121B] truncate">
-                        {screenshot.file.name}
-                      </div>
-                      <div className="text-[0.8rem] text-[#5A5368] mt-0.5">
-                        {(screenshot.file.size / 1024).toFixed(0)} KB · Ready to upload
+                    {errors.organization && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.organization}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="field-roleDetail" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                      {activeCategory.roleLabel}
+                    </label>
+                    <input
+                      id="field-roleDetail"
+                      type="text"
+                      value={form.roleDetail}
+                      onChange={(e) => updateField('roleDetail', e.target.value)}
+                      placeholder={activeCategory.rolePlaceholder}
+                      className={`field-input ${errors.roleDetail ? 'has-error' : ''}`}
+                    />
+                    {errors.roleDetail && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.roleDetail}</p>}
+                  </div>
+                </div>
+              </section>
+
+              {/* 2. Optional Accommodation Request (per Addendum — completely separate from ₹1,000 checkout) */}
+              {accommodationEnabled && (
+                <section className="reg-reveal rounded-[24px] bg-white border border-[#120F1A]/10 p-5 sm:p-8">
+                  <label className="flex items-start gap-3.5 cursor-pointer select-none min-h-[44px]">
+                    <input
+                      id="field-accommodation"
+                      type="checkbox"
+                      checked={form.needAccommodation}
+                      onChange={(e) => toggleAccommodation(e.target.checked)}
+                      className="mt-1 h-5 w-5 rounded border-[#120F1A]/30 accent-[#5A2982] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="font-display text-[1.04rem] font-semibold text-[#120F1A] flex items-center gap-2">
+                        <BedDouble className="w-4 h-4 text-[#5A2982] shrink-0" />
+                        I require accommodation
+                      </span>
+                      <span className="block text-[0.83rem] text-[#5A5368] mt-1">
+                        Optional — ₹{ACCOMMODATION_RATE_PER_24H} per person per 24 hours. <strong>Paid later</strong> after volunteers contact you.
+                      </span>
+                    </div>
+                  </label>
+
+                  <div className="accordion-body" data-open={form.needAccommodation}>
+                    <div className="accordion-inner">
+                      <div className="mt-5 pt-5 border-t border-[#120F1A]/10 space-y-4">
+                        <div className="rounded-2xl bg-[#F6F1FC] border border-[#5A2982]/18 p-4 text-[0.83rem] leading-relaxed text-[#35184D]">
+                          <p className="font-semibold text-[#5A2982]">
+                            Optional accommodation — ₹500 per person per 24 hours
+                          </p>
+                          <p className="mt-1.5">
+                            Accommodation is billed in 24-hour periods starting from your actual check-in time, not by calendar date or midnight.
+                          </p>
+                          <p className="mt-1.5">
+                            You do <strong>not</strong> need to pay the accommodation fee while completing your event registration. Our accommodation volunteers will contact you after your request to confirm availability, arrival details, and the separate payment process.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label htmlFor="field-accom-in" className="block text-[0.82rem] font-medium text-[#2E293B] mb-1.5">
+                              Expected check-in
+                            </label>
+                            <input
+                              id="field-accom-in"
+                              type="datetime-local"
+                              value={form.accommodationCheckIn}
+                              onChange={(e) => updateField('accommodationCheckIn', e.target.value)}
+                              className="field-input"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="field-accom-out" className="block text-[0.82rem] font-medium text-[#2E293B] mb-1.5">
+                              Intended check-out
+                            </label>
+                            <input
+                              id="field-accom-out"
+                              type="datetime-local"
+                              value={form.accommodationCheckOut}
+                              onChange={(e) => updateField('accommodationCheckOut', e.target.value)}
+                              className="field-input"
+                            />
+                          </div>
+                        </div>
+
+                        {stayEstimate.valid ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#120F1A]/10 bg-[#FAF9FC] px-4 py-3 text-[0.86rem]">
+                            <span className="text-[#484256]">
+                              1 person · {stayEstimate.hours}h (~{stayEstimate.periods} × 24h period{stayEstimate.periods === 1 ? '' : 's'})
+                            </span>
+                            <span className="font-semibold text-[#5A2982] tabular-nums">
+                              {formatINR(stayEstimate.estimatedFee)} (pay later)
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="text-[0.8rem] text-[#B42318]">{stayEstimate.error}</p>
+                        )}
+                        {errors.accommodation && (
+                          <p className="text-[0.8rem] text-[#B42318]">{errors.accommodation}</p>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={clearScreenshot}
-                      aria-label="Remove screenshot"
-                      className="h-9 w-9 rounded-full flex items-center justify-center text-[#5A5368] hover:bg-black/5 hover:text-[#B42318] transition-colors shrink-0"
+                  </div>
+                </section>
+              )}
+
+              {/* 3. Payment verification (for ₹1,000 workshop fee only) */}
+              <section className="reg-reveal rounded-[24px] bg-white border border-[#120F1A]/10 p-5 sm:p-8 space-y-4">
+                <div className="pb-3.5 border-b border-[#120F1A]/8">
+                  <h2 className="font-display text-[1.16rem] font-semibold tracking-[-0.02em] text-[#120F1A]">
+                    Payment evidence ({formatINR(eventFee)})
+                  </h2>
+                  <p className="text-[0.84rem] text-[#5A5368] mt-0.5">
+                    Submit your UPI reference and screenshot for the {formatINR(eventFee)} workshop fee only.
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="field-upiUtr" className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                    UPI Transaction ID / UTR
+                  </label>
+                  <input
+                    id="field-upiUtr"
+                    type="text"
+                    value={form.upiUtr}
+                    onChange={(e) => updateField('upiUtr', e.target.value)}
+                    placeholder="e.g., 636319284501"
+                    className={`field-input font-mono-code ${errors.upiUtr ? 'has-error' : ''}`}
+                  />
+                  {errors.upiUtr && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.upiUtr}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-[0.84rem] font-medium text-[#2E293B] mb-1.5">
+                    Payment screenshot (PNG, JPG, WEBP · max {WORKSHOP.registration.maxFileSizeMB} MB)
+                  </label>
+                  {!proofFile ? (
+                    <label
+                      htmlFor="field-screenshot"
+                      className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-5 py-7 text-center cursor-pointer transition-colors ${
+                        errors.screenshot
+                          ? 'border-[#B42318] bg-[#FEF3F2]'
+                          : 'border-[#120F1A]/22 bg-[#F7F6FA] hover:border-[#5A2982]/60 hover:bg-[#F2ECF8]/60'
+                      }`}
                     >
-                      <X className="w-4 h-4" />
-                    </button>
+                      <Upload className="w-6 h-6 text-[#5A2982] mb-2" />
+                      <span className="text-[0.92rem] font-medium text-[#120F1A]">
+                        Tap to upload payment screenshot
+                      </span>
+                      <span className="text-[0.78rem] text-[#686178] mt-1">
+                        Make sure {formatINR(eventFee)} and the UTR are clearly visible
+                      </span>
+                      <input
+                        id="field-screenshot"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleFileChange}
+                        className="sr-only"
+                      />
+                    </label>
+                  ) : (
+                    <div className="rounded-2xl border border-[#120F1A]/12 bg-[#F7F6FA] p-3 flex items-center gap-3.5">
+                      <img
+                        src={proofPreview}
+                        alt="Uploaded payment receipt preview"
+                        className="h-18 w-18 rounded-xl object-cover border border-[#120F1A]/10 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[0.88rem] font-medium text-[#120F1A] truncate">
+                          {proofFile.name}
+                        </div>
+                        <div className="text-[0.78rem] text-[#5A5368] mt-0.5">
+                          {(proofFile.size / 1024).toFixed(0)} KB · Stored privately
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearScreenshot}
+                        aria-label="Remove payment screenshot"
+                        className="h-10 w-10 rounded-full flex items-center justify-center text-[#5A5368] hover:bg-black/5 hover:text-[#B42318] transition-colors shrink-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                  {errors.screenshot && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.screenshot}</p>}
+                </div>
+
+                {/* Consent */}
+                <div className="pt-2">
+                  <label className="flex items-start gap-3 cursor-pointer select-none">
+                    <input
+                      id="field-consentAccepted"
+                      type="checkbox"
+                      checked={form.consentAccepted}
+                      onChange={(e) => updateField('consentAccepted', e.target.checked)}
+                      className="mt-1 h-4 w-4 rounded accent-[#5A2982] shrink-0"
+                    />
+                    <span className="text-[0.82rem] leading-relaxed text-[#484256]">
+                      I confirm my details and payment evidence are accurate. I understand the screenshot is verification evidence only — my seat is confirmed only after the organizing team verifies funds in the official account (terms {WORKSHOP.registration.consentVersion}).
+                    </span>
+                  </label>
+                  {errors.consentAccepted && (
+                    <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.consentAccepted}</p>
+                  )}
+                </div>
+
+                {submitError && (
+                  <div className="rounded-2xl border border-[#B42318]/25 bg-[#FEF3F2] px-4 py-3 text-[0.86rem] text-[#912018] flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
                   </div>
                 )}
 
-                {errors.screenshot && (
-                  <p className="mt-1.5 text-[0.82rem] text-[#B42318]">{errors.screenshot}</p>
-                )}
-              </div>
-
-              {submitError && (
-                <div className="rounded-2xl border border-[#B42318]/25 bg-[#FEF3F2] px-4 py-3 text-[0.88rem] text-[#912018] flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn-primary-violet w-full py-3.5 text-[0.96rem] disabled:opacity-65 disabled:cursor-not-allowed"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Submitting registration...
-                  </>
-                ) : (
-                  <>Submit registration ({formatINR(totalFee)})</>
-                )}
-              </button>
-
-              {!WORKSHOP.registration.webhookUrl && (
-                <p className="text-[0.78rem] text-[#6A6479] text-center">
-                  Preview mode active: connect <span className="font-mono-code">webhookUrl</span> in{' '}
-                  <span className="font-mono-code">src/data/workshop.js</span> to save to Google Sheets.
-                </p>
-              )}
-            </section>
-          </div>
-
-          {/* Right column — Sticky Live Fee & UPI Panel */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-28 space-y-5 reg-reveal">
-            <div className="rounded-[26px] overflow-hidden bg-white border border-[#120F1A]/12 shadow-[0_22px_54px_rgba(35,15,53,0.1)]">
-              <div className="h-1.5 bg-gradient-to-r from-[#3B185A] via-[#5A2982] to-[#9158C7]" />
-              <div className="p-6 sm:p-8">
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#120F1A]/10">
-                  <span className="text-[0.88rem] font-medium text-[#5A5368]">Total payable</span>
-                  <span
-                    ref={feeDisplayRef}
-                    className="font-display text-[2.2rem] font-semibold tracking-[-0.04em] text-[#5A2982] tabular-nums leading-none"
-                  >
-                    {formatINR(totalFee)}
-                  </span>
-                </div>
-
-              <div className="py-4 space-y-2 text-[0.9rem] border-b border-[#14121B]/10">
-                <div className="flex justify-between text-[#393446]">
-                  <span>Base workshop fee (2 days)</span>
-                  <span className="tabular-nums font-medium">{formatINR(WORKSHOP.fees.base)}</span>
-                </div>
-                <div className="flex justify-between text-[#393446]">
-                  <span>Accommodation</span>
-                  <span className="tabular-nums font-medium">
-                    {form.needAccommodation === 'Yes'
-                      ? `+${formatINR(WORKSHOP.fees.accommodation)}`
-                      : 'Not selected'}
-                  </span>
-                </div>
-              </div>
-
-              {/* UPI QR Block */}
-              <div className="pt-6 text-center">
-                <div className="mx-auto w-48 h-48 rounded-2xl border border-[#14121B]/12 bg-[#F8F8FB] flex flex-col items-center justify-center p-4 overflow-hidden">
-                  {WORKSHOP.registration.upiQrImageUrl ? (
-                    <img
-                      src={WORKSHOP.registration.upiQrImageUrl}
-                      alt={`UPI QR code to pay ${formatINR(totalFee)}`}
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <>
-                      <QrCode className="w-20 h-20 text-[#5A2982]" strokeWidth={1.35} />
-                      <div className="text-[0.75rem] font-medium text-[#14121B] mt-2">
-                        UPI QR Placeholder
-                      </div>
-                      <div className="text-[0.7rem] text-[#6A6479] mt-0.5 leading-snug">
-                        Drop QR image in public/assets/upi-qr.png
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className="mt-4 text-[0.82rem] text-[#5A5368]">
-                  Payee: <span className="font-medium text-[#14121B]">{WORKSHOP.registration.upiPayeeName}</span>
-                </div>
-
-                {/* Copyable UPI ID */}
-                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#14121B]/12 bg-[#F8F8FB] px-3.5 py-2.5">
-                  <span className="font-mono-code text-[0.86rem] text-[#14121B] truncate">
-                    {WORKSHOP.registration.upiId}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyUpi}
-                    className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
-                  >
-                    {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedUpi ? 'Copied' : 'Copy UPI ID'}
-                  </button>
-                </div>
-
-                <a
-                  href={upiDeepLink}
-                  className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn-primary-violet w-full py-3.5 text-[0.96rem] disabled:opacity-65 disabled:cursor-not-allowed"
                 >
-                  Open UPI app ({formatINR(totalFee)})
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-              </div>
-            </div>
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Submitting registration...
+                    </>
+                  ) : (
+                    <>Complete registration ({formatINR(eventFee)})</>
+                  )}
+                </button>
 
-            <div className="rounded-2xl bg-[#F2EFF8] border border-[#5A2982]/14 p-5 text-[0.85rem] leading-relaxed text-[#361751]">
-              <strong>21 &amp; 22 January 2027</strong> · {WORKSHOP.event.timeRange}. Your payment is verified manually against the UTR and screenshot before your final confirmation email is sent.
+                <div className="flex items-center justify-center gap-1.5 text-[0.76rem] text-[#686178]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#5A2982]" />
+                  <span>Receipts are stored privately and visible only to authorized organizers</span>
+                </div>
+              </section>
             </div>
-          </aside>
-        </form>
+          </form>
+        )}
       </div>
     </main>
   );
