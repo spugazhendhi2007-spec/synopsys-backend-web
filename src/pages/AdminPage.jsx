@@ -17,6 +17,7 @@ import {
   Info,
   AlertCircle,
   ArrowLeft,
+  Users,
 } from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -37,6 +38,7 @@ import { BrandMark } from '../components/BrandMark';
 import { attachLiquidGlass } from '../lib/liquidGlass';
 
 const TABS = [
+  { id: 'all', label: 'All', icon: Users },
   { id: 'pending', label: 'Pending', icon: Clock },
   { id: 'verified', label: 'Verified', icon: CheckCircle2 },
   { id: 'rejected', label: 'Rejected', icon: XCircle },
@@ -66,7 +68,7 @@ export function AdminPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState('');
 
-  const [activeTab, setActiveTab] = useState('pending');
+  const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
 
@@ -407,6 +409,7 @@ export function AdminPage() {
      AUTHENTICATED MOBILE-FIRST ADMIN DASHBOARD
      ========================================================================= */
   const tabCount = (id) => {
+    if (id === 'all') return metrics.total;
     if (id === 'pending') return metrics.pendingCount;
     if (id === 'verified') return metrics.verifiedCount;
     if (id === 'rejected') return metrics.rejectedCount;
@@ -914,8 +917,23 @@ export function AdminPage() {
                       <tbody className="divide-y divide-[#120F1A]/8 text-[0.87rem]">
                         {filteredList.map((r) => (
                           <tr key={r.id} className="hover:bg-[#FAF7FD] transition-colors">
-                            <td className="py-4 px-5 font-mono-code text-[0.8rem] font-semibold text-[#5A2982] whitespace-nowrap">
-                              {r.regId}
+                            <td className="py-4 px-5 whitespace-nowrap">
+                              <div className="font-mono-code text-[0.8rem] font-semibold text-[#5A2982]">
+                                {r.regId}
+                              </div>
+                              {activeTab === 'all' && (
+                                <span
+                                  className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-[0.68rem] font-semibold border capitalize ${
+                                    r.status === 'verified'
+                                      ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
+                                      : r.status === 'rejected'
+                                      ? 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]'
+                                      : 'bg-[#FEF6E7] text-[#9A5B00] border-[#F2D399]'
+                                  }`}
+                                >
+                                  {r.status}
+                                </span>
+                              )}
                             </td>
                             <td className="py-4 px-4">
                               <div className="font-semibold text-[#120F1A]">{r.fullName}</div>
@@ -1033,7 +1051,7 @@ export function AdminPage() {
           data-refract
           data-bezel="14"
           data-scale="22"
-          className="lg-surface pointer-events-auto rounded-full px-1.5 py-1.5 grid grid-cols-5 gap-0.5 bg-white/85"
+          className="lg-surface pointer-events-auto rounded-full px-1 py-1.5 grid grid-cols-6 gap-0.5 bg-white/85"
         >
           {TABS.map((t) => {
             const Icon = t.icon;
