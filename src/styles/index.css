@@ -405,46 +405,46 @@ body {
   overflow: hidden;
 }
 
-/* Expanded mobile Apple Liquid Glass panel ONLY (keeps page behind 100% sharp) */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+/* Expanded mobile Apple Clear Liquid Glass panel (ZERO blur anywhere — pure optical clarity + calibrated neutral glass tint) */
+@supports (backdrop-filter: saturate(1)) or (-webkit-backdrop-filter: saturate(1)) {
   .lg-header-clear.is-menu-open {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.56) 0%,
-      rgba(255, 255, 255, 0.36) 52%,
-      rgba(255, 255, 255, 0.44) 100%
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.82) 50%,
+      rgba(255, 255, 255, 0.88) 100%
     );
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    backdrop-filter: blur(16px) saturate(145%);
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: saturate(140%);
+    backdrop-filter: saturate(140%);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.96), 0 1px 1px rgba(255, 255, 255, 0.9);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
       inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.75),
-      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.6),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.68),
-      0 24px 56px -12px rgba(0, 0, 0, 0.22),
-      0 6px 18px rgba(0, 0, 0, 0.08);
+      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.88),
+      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.72),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.82),
+      0 22px 52px -12px rgba(0, 0, 0, 0.18),
+      0 6px 16px rgba(0, 0, 0, 0.07);
   }
 
   .lg-header-clear-dark.is-menu-open {
     background: linear-gradient(
       180deg,
-      rgba(26, 16, 38, 0.48) 0%,
-      rgba(18, 11, 28, 0.36) 52%,
-      rgba(28, 18, 42, 0.44) 100%
+      rgba(16, 10, 26, 0.88) 0%,
+      rgba(14, 8, 22, 0.82) 50%,
+      rgba(18, 11, 30, 0.86) 100%
     );
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    backdrop-filter: blur(16px) saturate(145%);
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.48);
+    -webkit-backdrop-filter: saturate(140%);
+    backdrop-filter: saturate(140%);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.14),
-      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.24),
-      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.18),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.24),
-      0 24px 58px -12px rgba(0, 0, 0, 0.56),
-      0 8px 20px rgba(0, 0, 0, 0.28);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.22),
+      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.16),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 24px 56px -12px rgba(0, 0, 0, 0.56),
+      0 8px 20px rgba(0, 0, 0, 0.26);
   }
 }
 
@@ -452,21 +452,21 @@ body {
 .nav-mobile-active {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.38) 100%
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.62) 100%
   );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
-    0 3px 10px rgba(0, 0, 0, 0.06);
+    inset 0 0 0 1px rgba(18, 15, 26, 0.07),
+    0 3px 10px rgba(0, 0, 0, 0.05);
 }
 
 .nav-mobile-active-dark {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.1) 100%
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 100%
   );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.5),

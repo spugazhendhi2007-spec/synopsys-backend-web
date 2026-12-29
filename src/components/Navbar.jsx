@@ -176,10 +176,10 @@ export function Navbar({ scrollProgress = 0 }) {
           aria-label="Primary navigation"
           data-refract
           data-chromatic="false"
-          data-blur={menuOpen ? '16' : '0'}
-          data-saturate="145"
-          data-bezel={menuOpen ? '14' : '16'}
-          data-scale={menuOpen ? '10' : '22'}
+          data-blur="0"
+          data-saturate="140"
+          data-bezel={menuOpen ? '12' : '16'}
+          data-scale={menuOpen ? '8' : '22'}
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
           } ${menuOpen ? 'is-menu-open' : ''} rounded-[30px] px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
