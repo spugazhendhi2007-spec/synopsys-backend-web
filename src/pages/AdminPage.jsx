@@ -18,10 +18,14 @@ import {
   AlertCircle,
   ArrowLeft,
   Users,
+  Mail,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { formatDateTimeIST, toDatetimeLocalValue } from '../lib/accommodation';
+import { buildOfficialEmailDraft, copyRichEmail } from '../lib/emailDraft';
 import {
   getAdminSession,
   signInAdmin,
@@ -77,6 +81,7 @@ export function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [copiedEmailRowId, setCopiedEmailRowId] = useState('');
 
   // Editable settings state
   const [draftSettings, setDraftSettings] = useState(null);
@@ -199,6 +204,45 @@ export function AdminPage() {
       showToast(`Failed: ${err?.message || 'Could not update stay'}`);
     }
   };
+
+  const handleQuickSendEmail = useCallback(
+    async (record) => {
+      if (record.status !== 'verified') return;
+      const draft = buildOfficialEmailDraft(record);
+      const win = window.open(draft.gmailComposeUrl, '_blank', 'noopener,noreferrer');
+      const mode = await copyRichEmail(draft);
+      if (mode === 'rich') {
+        showToast(`Formatted email copied for ${record.regId} — press Ctrl+V in Gmail`);
+      } else if (mode === 'plain') {
+        showToast(`Email text copied for ${record.regId} — paste into Gmail`);
+      } else {
+        showToast(
+          win
+            ? 'Gmail opened — click Inspect → Preview email to copy formatted text'
+            : 'Allow popups for Gmail, or use Copy Email button'
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const handleCopyEmail = useCallback(
+    async (record) => {
+      if (record.status !== 'verified') return;
+      const draft = buildOfficialEmailDraft(record);
+      const mode = await copyRichEmail(draft);
+      if (mode === 'rich' || mode === 'plain') {
+        setCopiedEmailRowId(record.id);
+        window.setTimeout(() => {
+          setCopiedEmailRowId((prev) => (prev === record.id ? '' : prev));
+        }, 2000);
+        showToast(`Confirmation email copied for ${record.fullName}`);
+      } else {
+        showToast('Clipboard blocked — open Inspect → Preview email to copy manually');
+      }
+    },
+    [showToast]
+  );
 
   const handleDeleted = async (deletedRecord) => {
     setDeleteTarget(null);
@@ -857,43 +901,78 @@ export function AdminPage() {
                       )}
 
                       {/* Clear Mobile Action Row (≥ 40px touch height) */}
-                      <div className="grid grid-cols-4 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setInspectRecord(r)}
-                          className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F2ECF8] text-[#4A206D] py-2.5 text-[0.82rem] font-semibold press-tactile"
-                        >
-                          <Eye className="w-4 h-4" />
-                          Inspect
-                        </button>
-                        {r.status !== 'verified' ? (
+                      <div className="space-y-2 pt-1">
+                        <div className="grid grid-cols-4 gap-2">
                           <button
                             type="button"
-                            onClick={() => handleStatusChange(r, 'verified')}
-                            aria-label={`Verify ${r.fullName}`}
-                            className="inline-flex items-center justify-center rounded-xl bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6] py-2.5 press-tactile"
+                            onClick={() => setInspectRecord(r)}
+                            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F2ECF8] text-[#4A206D] py-2.5 text-[0.82rem] font-semibold press-tactile"
                           >
-                            <CheckCircle2 className="w-4 h-4" />
+                            <Eye className="w-4 h-4" />
+                            Inspect
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleStatusChange(r, 'pending')}
-                            aria-label={`Move ${r.fullName} to pending`}
-                            className="inline-flex items-center justify-center rounded-xl bg-[#FEF6E7] text-[#9A5B00] border border-[#F2D399] py-2.5 press-tactile"
-                          >
-                            <Clock className="w-4 h-4" />
-                          </button>
-                        )}
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(r)}
-                            aria-label={`Delete ${r.fullName}`}
-                            className="inline-flex items-center justify-center rounded-xl bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] py-2.5 press-tactile"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {r.status !== 'verified' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(r, 'verified')}
+                              aria-label={`Verify ${r.fullName}`}
+                              title="Verify payment"
+                              className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6] py-2.5 text-[0.76rem] font-semibold press-tactile"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(r, 'pending')}
+                              aria-label={`Mark ${r.fullName} as pending`}
+                              title="Mark pending"
+                              className="inline-flex items-center justify-center rounded-xl bg-[#FEF6E7] text-[#9A5B00] border border-[#F2D399] py-2.5 press-tactile"
+                            >
+                              <Clock className="w-4 h-4" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(r)}
+                              aria-label={`Delete ${r.fullName}`}
+                              title="Delete permanently"
+                              className="inline-flex items-center justify-center rounded-xl bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] py-2.5 press-tactile"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+
+                        {r.status === 'verified' && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleQuickSendEmail(r)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5A2982] text-white py-2.5 text-[0.8rem] font-semibold press-tactile"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              Send Email
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyEmail(r)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white text-[#5A2982] border border-[#5A2982]/30 py-2.5 text-[0.8rem] font-semibold press-tactile"
+                            >
+                              {copiedEmailRowId === r.id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-[#067647]" />
+                                  Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  Copy Email
+                                </>
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
                     </article>
@@ -905,36 +984,36 @@ export function AdminPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#FAF9FC] border-b border-[#120F1A]/10 text-[0.76rem] font-semibold text-[#5A5368]">
-                          <th className="py-3.5 px-5">Reg ID</th>
-                          <th className="py-3.5 px-4">Participant</th>
-                          <th className="py-3.5 px-4">Organization</th>
+                        <tr className="bg-[#FAF9FC] border-b border-[#120F1A]/10 text-[0.74rem] font-semibold text-[#5A5368]">
+                          <th className="py-3 px-4">Reg ID</th>
+                          <th className="py-3 px-3">Participant</th>
+                          <th className="py-3 px-3">Organization</th>
                           {activeTab === 'accommodation' ? (
                             <>
-                              <th className="py-3.5 px-4">Planned Stay (IST)</th>
-                              <th className="py-3.5 px-4">Est. Stay Fee</th>
-                              <th className="py-3.5 px-4">Stay Status</th>
+                              <th className="py-3 px-3">Planned Stay (IST)</th>
+                              <th className="py-3 px-3">Est. Stay Fee</th>
+                              <th className="py-3 px-3">Stay Status</th>
                             </>
                           ) : (
                             <>
-                              <th className="py-3.5 px-4">UTR / Proof</th>
-                              <th className="py-3.5 px-4">Stay</th>
-                              <th className="py-3.5 px-4">Submitted</th>
+                              <th className="py-3 px-3">UTR / Proof</th>
+                              <th className="py-3 px-2.5">Stay</th>
+                              <th className="py-3 px-3 hidden xl:table-cell">Submitted</th>
                             </>
                           )}
-                          <th className="py-3.5 px-5 text-right">Actions</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#120F1A]/8 text-[0.87rem]">
+                      <tbody className="divide-y divide-[#120F1A]/8 text-[0.84rem]">
                         {filteredList.map((r) => (
                           <tr key={r.id} className="hover:bg-[#FAF7FD] transition-colors">
-                            <td className="py-4 px-5 whitespace-nowrap">
-                              <div className="font-mono-code text-[0.8rem] font-semibold text-[#5A2982]">
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <div className="font-mono-code text-[0.78rem] font-semibold text-[#5A2982]">
                                 {r.regId}
                               </div>
                               {activeTab === 'all' && (
                                 <span
-                                  className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-[0.68rem] font-semibold border capitalize ${
+                                  className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-[0.66rem] font-semibold border capitalize ${
                                     r.status === 'verified'
                                       ? 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]'
                                       : r.status === 'rejected'
@@ -946,97 +1025,133 @@ export function AdminPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="py-4 px-4">
-                              <div className="font-semibold text-[#120F1A]">{r.fullName}</div>
-                              <div className="text-[0.76rem] text-[#686178]">{r.category}</div>
+                            <td className="py-3.5 px-3 max-w-[165px]">
+                              <div className="font-semibold text-[#120F1A] truncate">{r.fullName}</div>
+                              <div className="text-[0.74rem] text-[#686178] truncate">{r.category}</div>
                             </td>
-                            <td className="py-4 px-4 max-w-[240px]">
+                            <td className="py-3.5 px-3 max-w-[185px]">
                               <div className="text-[#2E293B] truncate">{r.organization}</div>
-                              <div className="text-[0.76rem] text-[#686178] truncate">{r.roleDetail}</div>
+                              <div className="text-[0.74rem] text-[#686178] truncate">{r.roleDetail}</div>
                             </td>
                             {activeTab === 'accommodation' ? (
                               <>
-                                <td className="py-4 px-4 text-[0.8rem] text-[#332E40] whitespace-nowrap">
+                                <td className="py-3.5 px-3 text-[0.78rem] text-[#332E40] whitespace-nowrap">
                                   <div>{formatDateTimeIST(r.accommodationCheckIn)}</div>
                                   <div className="text-[#686178]">to {formatDateTimeIST(r.accommodationCheckOut)}</div>
                                 </td>
-                                <td className="py-4 px-4 whitespace-nowrap">
+                                <td className="py-3.5 px-3 whitespace-nowrap">
                                   <div className="font-semibold text-[#5A2982] tabular-nums">
                                     {formatINR(r.accommodationEstimatedInr)}
                                   </div>
-                                  <div className="text-[0.74rem] text-[#686178]">
+                                  <div className="text-[0.72rem] text-[#686178]">
                                     {r.accommodationPeriods} × 24h
                                   </div>
                                 </td>
-                                <td className="py-4 px-4 whitespace-nowrap">
-                                  <span className={`inline-flex px-2.5 py-1 rounded-full text-[0.74rem] font-semibold border capitalize ${ACCOM_BADGE[r.accommodationStatus] || ACCOM_BADGE.requested}`}>
+                                <td className="py-3.5 px-3 whitespace-nowrap">
+                                  <span className={`inline-flex px-2.5 py-1 rounded-full text-[0.72rem] font-semibold border capitalize ${ACCOM_BADGE[r.accommodationStatus] || ACCOM_BADGE.requested}`}>
                                     {r.accommodationStatus}
                                   </span>
                                 </td>
                               </>
                             ) : (
                               <>
-                                <td className="py-4 px-4 whitespace-nowrap">
-                                  <div className="font-mono-code text-[0.8rem] font-medium text-[#120F1A]">
+                                <td className="py-3.5 px-3 whitespace-nowrap">
+                                  <div className="font-mono-code text-[0.78rem] font-medium text-[#120F1A]">
                                     {r.upiUtr}
                                   </div>
-                                  <div className="text-[0.74rem] text-[#686178] tabular-nums">
+                                  <div className="text-[0.72rem] text-[#686178] tabular-nums">
                                     {formatINR(r.eventFeeInr)}
                                   </div>
                                 </td>
-                                <td className="py-4 px-4 whitespace-nowrap">
+                                <td className="py-3.5 px-2.5 whitespace-nowrap">
                                   {r.needAccommodation ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F2ECF8] text-[#5A2982] px-2.5 py-0.5 text-[0.74rem] font-semibold">
-                                      <BedDouble className="w-3.5 h-3.5" />
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F2ECF8] text-[#5A2982] px-2 py-0.5 text-[0.72rem] font-semibold">
+                                      <BedDouble className="w-3 h-3" />
                                       Yes
                                     </span>
                                   ) : (
-                                    <span className="text-[#8B859A] text-[0.8rem]">No</span>
+                                    <span className="text-[#8B859A] text-[0.78rem]">No</span>
                                   )}
                                 </td>
-                                <td className="py-4 px-4 text-[0.8rem] text-[#5A5368] whitespace-nowrap">
+                                <td className="py-3.5 px-3 text-[0.76rem] text-[#5A5368] whitespace-nowrap hidden xl:table-cell">
                                   {formatDateTimeIST(r.createdAt)}
                                 </td>
                               </>
                             )}
 
-                            <td className="py-4 px-5 whitespace-nowrap text-right">
-                              <div className="inline-flex items-center gap-1.5">
+                            <td className="py-3.5 px-4 whitespace-nowrap text-right">
+                              <div className="inline-flex items-center justify-end gap-1.5">
                                 <button
                                   type="button"
                                   onClick={() => setInspectRecord(r)}
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#F2ECF8] hover:bg-[#E7DBF5] text-[#4A206D] px-3 py-1.5 text-[0.78rem] font-semibold press-tactile"
+                                  title="Inspect screenshot and details"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#F2ECF8] hover:bg-[#E7DBF5] text-[#4A206D] px-2.5 py-1.5 text-[0.75rem] font-semibold press-tactile"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   Inspect
                                 </button>
-                                {r.status !== 'verified' && (
+                                {r.status === 'verified' ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickSendEmail(r)}
+                                      title="Open Gmail & copy rich confirmation email"
+                                      className="inline-flex items-center gap-1 rounded-full bg-[#5A2982] hover:bg-[#491F6B] text-white px-2.5 py-1.5 text-[0.75rem] font-semibold press-tactile"
+                                    >
+                                      <Mail className="w-3.5 h-3.5" />
+                                      Send Email
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyEmail(r)}
+                                      title="Copy formatted confirmation email to clipboard"
+                                      className="inline-flex items-center gap-1 rounded-full bg-white hover:bg-[#F6F1FC] text-[#5A2982] border border-[#5A2982]/30 px-2.5 py-1.5 text-[0.75rem] font-semibold press-tactile"
+                                    >
+                                      {copiedEmailRowId === r.id ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5 text-[#067647]" />
+                                          Copied
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-3.5 h-3.5" />
+                                          Copy
+                                        </>
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStatusChange(r, 'pending')}
+                                      title="Move back to Pending"
+                                      aria-label={`Mark ${r.fullName} pending`}
+                                      className="inline-flex items-center justify-center rounded-full bg-[#FEF6E7] hover:bg-[#FDECC8] text-[#9A5B00] border border-[#F2D399] h-7 w-7 press-tactile"
+                                    >
+                                      <Clock className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                ) : (
                                   <button
                                     type="button"
                                     onClick={() => handleStatusChange(r, 'verified')}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF3] hover:bg-[#D1FADF] text-[#067647] border border-[#ABEFC6] px-2.5 py-1.5 text-[0.76rem] font-semibold press-tactile"
+                                    title="Verify payment"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF3] hover:bg-[#D1FADF] text-[#067647] border border-[#ABEFC6] px-2.5 py-1.5 text-[0.75rem] font-semibold press-tactile"
                                   >
-                                    Verified
-                                  </button>
-                                )}
-                                {r.status !== 'pending' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStatusChange(r, 'pending')}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#FEF6E7] hover:bg-[#FDECC8] text-[#9A5B00] border border-[#F2D399] px-2.5 py-1.5 text-[0.76rem] font-semibold press-tactile"
-                                  >
-                                    Pending
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    Verify
                                   </button>
                                 )}
                                 {canDelete && (
                                   <button
                                     type="button"
                                     onClick={() => setDeleteTarget(r)}
+                                    title="Delete permanently"
                                     aria-label={`Delete ${r.fullName}`}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#FEF3F2] hover:bg-[#FEE4E2] text-[#B42318] border border-[#FECDCA] px-2.5 py-1.5 text-[0.76rem] font-semibold press-tactile"
+                                    className={`inline-flex items-center justify-center rounded-full bg-[#FEF3F2] hover:bg-[#FEE4E2] text-[#B42318] border border-[#FECDCA] press-tactile ${
+                                      r.status === 'verified' ? 'h-7 w-7' : 'gap-1 px-2.5 py-1.5 text-[0.75rem] font-semibold'
+                                    }`}
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
-                                    Delete
+                                    {r.status !== 'verified' && <span>Delete</span>}
                                   </button>
                                 )}
                               </div>

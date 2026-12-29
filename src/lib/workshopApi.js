@@ -269,7 +269,7 @@ export async function getAdminSession() {
     .from('admin_users')
     .select('email, display_name, role')
     .eq('user_id', session.user.id)
-    .single();
+    .maybeSingle();
 
   if (error || !adminRow) {
     // Strictly sign out non-allowlisted authenticated accounts so no session lingers
@@ -304,10 +304,14 @@ export async function signInAdmin(email, password) {
     .from('admin_users')
     .select('email, display_name, role')
     .eq('user_id', data.user.id)
-    .single();
+    .maybeSingle();
 
-  if (roleErr || !adminRow) {
-    await supabase.auth.signOut();
+  if (roleErr) {
+    await supabase.auth.signOut().catch(() => {});
+    throw new Error(`Admin lookup failed: ${roleErr.message}`);
+  }
+  if (!adminRow) {
+    await supabase.auth.signOut().catch(() => {});
     throw new Error('This account is not authorized in admin_users.');
   }
   return {

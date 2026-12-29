@@ -52,6 +52,7 @@ export function InspectDrawer({
 
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState('');
+  const [copiedOnly, setCopiedOnly] = useState(false);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
 
   const [accomStatus, setAccomStatus] = useState('requested');
@@ -66,6 +67,7 @@ export function InspectDrawer({
     setRejectReason(record.rejectionReason || REJECT_PRESETS[0]);
     setZoomOpen(false);
     setCopiedEmail('');
+    setCopiedOnly(false);
     setShowEmailPreview(false);
     setAccomStatus(record.accommodationStatus || 'requested');
     setAccomVerified(String(record.accommodationVerifiedInr ?? 0));
@@ -119,6 +121,19 @@ export function InspectDrawer({
       setTimeout(() => setCopiedUtr(false), 1600);
     } catch {
       setCopiedUtr(false);
+    }
+  };
+
+  const handleCopyOnlyEmail = async () => {
+    const mode = await copyRichEmail(emailDraft);
+    if (mode === 'rich' || mode === 'plain') {
+      setCopiedOnly(true);
+      setCopiedEmail('Formatted email copied — paste into Gmail (Ctrl+V) to keep bold headings & links.');
+      setTimeout(() => setCopiedOnly(false), 2200);
+      setTimeout(() => setCopiedEmail(''), 7000);
+    } else {
+      setCopiedEmail('Clipboard blocked — click Preview email below and copy manually.');
+      setTimeout(() => setCopiedEmail(''), 7000);
     }
   };
 
@@ -269,19 +284,19 @@ export function InspectDrawer({
                   type="button"
                   disabled={busyStatus || record.status === 'verified'}
                   onClick={() => handleAction('verified')}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[0.86rem] font-semibold bg-[#067647] text-white hover:bg-[#05603A] disabled:opacity-45 disabled:cursor-not-allowed press-tactile"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[0.84rem] font-semibold bg-[#067647] text-white hover:bg-[#05603A] disabled:opacity-45 disabled:cursor-not-allowed press-tactile"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  Verified
+                  Verify
                 </button>
                 <button
                   type="button"
                   disabled={busyStatus || record.status === 'pending'}
                   onClick={() => handleAction('pending')}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[0.86rem] font-semibold bg-[#FEF6E7] text-[#9A5B00] border border-[#F2D399] hover:bg-[#FDECC8] disabled:opacity-45 disabled:cursor-not-allowed press-tactile"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 px-3 text-[0.84rem] font-semibold bg-[#FEF6E7] text-[#9A5B00] border border-[#F2D399] hover:bg-[#FDECC8] disabled:opacity-45 disabled:cursor-not-allowed press-tactile"
                 >
                   <Clock className="w-4 h-4" />
-                  Pending
+                  Mark Pending
                 </button>
                 <button
                   type="button"
@@ -339,6 +354,28 @@ export function InspectDrawer({
               {record.rejectionReason && record.status === 'rejected' && (
                 <div className="rounded-xl bg-[#FEF3F2] border border-[#FECDCA] px-3.5 py-2.5 text-[0.82rem] text-[#912018]">
                   <strong>Rejection reason:</strong> {record.rejectionReason}
+                </div>
+              )}
+
+              {record.status === 'verified' && (
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleQuickSendEmail}
+                    className="btn-primary-violet w-full py-2.5 text-[0.84rem]"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Send Email
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyOnlyEmail}
+                    className="btn-secondary-quiet w-full py-2.5 text-[0.84rem]"
+                  >
+                    {copiedOnly ? <Check className="w-4 h-4 text-[#067647]" /> : <Copy className="w-4 h-4" />}
+                    {copiedOnly ? 'Copied' : 'Copy Email'}
+                  </button>
                 </div>
               )}
             </section>
@@ -477,25 +514,45 @@ export function InspectDrawer({
               </div>
 
               {record.status === 'verified' ? (
-                <button
-                  type="button"
-                  onClick={handleQuickSendEmail}
-                  className="btn-primary-violet w-full py-2.5 text-[0.86rem]"
-                >
-                  <Mail className="w-4 h-4" />
-                  Send Confirmation Email
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+                  <button
+                    type="button"
+                    onClick={handleQuickSendEmail}
+                    className="btn-primary-violet w-full py-2.5 text-[0.85rem]"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Send Confirmation Email
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyOnlyEmail}
+                    className="btn-secondary-quiet py-2.5 px-4 text-[0.84rem] whitespace-nowrap"
+                  >
+                    {copiedOnly ? <Check className="w-4 h-4 text-[#067647]" /> : <Copy className="w-4 h-4" />}
+                    {copiedOnly ? 'Copied' : 'Copy Email'}
+                  </button>
+                </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={handleQuickSendEmail}
-                  className="btn-secondary-quiet w-full py-2.5 text-[0.84rem]"
-                >
-                  <Mail className="w-4 h-4" />
-                  {record.status === 'rejected' ? 'Send Verification Issue Email' : 'Send Pending Notice'}
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+                  <button
+                    type="button"
+                    onClick={handleQuickSendEmail}
+                    className="btn-secondary-quiet w-full py-2.5 text-[0.84rem]"
+                  >
+                    <Mail className="w-4 h-4" />
+                    {record.status === 'rejected' ? 'Send Verification Issue Email' : 'Send Pending Notice'}
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyOnlyEmail}
+                    className="btn-secondary-quiet py-2.5 px-4 text-[0.84rem] whitespace-nowrap"
+                  >
+                    {copiedOnly ? <Check className="w-4 h-4 text-[#067647]" /> : <Copy className="w-4 h-4" />}
+                    {copiedOnly ? 'Copied' : 'Copy Email'}
+                  </button>
+                </div>
               )}
 
               {copiedEmail && (
