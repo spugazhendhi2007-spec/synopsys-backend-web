@@ -1,25 +1,65 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, ArrowLeft } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { WORKSHOP } from '../data/workshop';
 
 const NAV_LINKS = [
-  { label: 'Overview', href: '#about' },
-  { label: 'Pipeline', href: '#pipeline' },
-  { label: 'Schedule', href: '#schedule' },
-  { label: 'Venue', href: '#venue' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Overview', href: '#about', id: 'about' },
+  { label: 'Pipeline', href: '#pipeline', id: 'pipeline' },
+  { label: 'Schedule', href: '#schedule', id: 'schedule' },
+  { label: 'Venue', href: '#venue', id: 'venue' },
+  { label: 'FAQ', href: '#faq', id: 'faq' },
 ];
 
 export function Navbar({ scrollProgress = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [overDark, setOverDark] = useState(false);
+  const [activeId, setActiveId] = useState('about');
+  const [hoveredId, setHoveredId] = useState(null);
+  const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, ready: false });
+
+  const linkRefs = useRef({});
+  const trackRef = useRef(null);
+  const lockSpyUntilRef = useRef(0);
+
   const location = useLocation();
   const navigate = useNavigate();
   const isSubPage = location.pathname === '/register' || location.pathname === '/privacy-policy';
 
+  const targetPillId = hoveredId || activeId;
+
+  const measurePill = useCallback((id) => {
+    const el = linkRefs.current[id];
+    const track = trackRef.current;
+    if (!el || !track) return;
+    setPillStyle({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      ready: true,
+    });
+  }, []);
+
+  // Slide glass pill smoothly whenever activeId or hoveredId changes
+  useEffect(() => {
+    if (isSubPage) return;
+    measurePill(targetPillId);
+  }, [targetPillId, isSubPage, measurePill]);
+
+  // Keep glass pill aligned on viewport resize / font load
+  useEffect(() => {
+    if (isSubPage) return undefined;
+    const onResize = () => measurePill(targetPillId);
+    window.addEventListener('resize', onResize, { passive: true });
+    const t = window.setTimeout(() => measurePill(targetPillId), 120);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.clearTimeout(t);
+    };
+  }, [isSubPage, targetPillId, measurePill]);
+
+  // Adaptive light/dark tone + scroll-spy so the glass pill stays on the current section
   useEffect(() => {
     let rafId = 0;
 
@@ -43,6 +83,21 @@ export function Navbar({ scrollProgress = 0 }) {
         }
       }
       setOverDark(isDarkBehind);
+
+      // Update active section on manual scroll (paused briefly while clicking a nav link)
+      if (Date.now() > lockSpyUntilRef.current) {
+        const spyLine = window.innerHeight * 0.32;
+        let current = NAV_LINKS[0].id;
+        for (const item of NAV_LINKS) {
+          const sec = document.getElementById(item.id);
+          if (!sec) continue;
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= spyLine) {
+            current = item.id;
+          }
+        }
+        setActiveId(current);
+      }
     };
 
     const scheduleUpdate = () => {
@@ -63,19 +118,22 @@ export function Navbar({ scrollProgress = 0 }) {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  const handleAnchorClick = (e, href) => {
+  const handleAnchorClick = (e, item) => {
     e.preventDefault();
     setMenuOpen(false);
-    const id = href.replace('#', '');
+    setActiveId(item.id);
+    setHoveredId(null);
+    lockSpyUntilRef.current = Date.now() + 900;
+
     if (isSubPage) {
       navigate('/');
       setTimeout(() => {
-        const el = document.getElementById(id);
+        const el = document.getElementById(item.id);
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 140);
+      }, 150);
       return;
     }
-    const el = document.getElementById(id);
+    const el = document.getElementById(item.id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -113,7 +171,10 @@ export function Navbar({ scrollProgress = 0 }) {
           <Link
             to="/"
             onClick={() => {
-              if (!isSubPage) window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (!isSubPage) {
+                setActiveId('about');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
             }}
             className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 focus-visible:outline-2 focus-visible:outline-[#5A2982] focus-visible:outline-offset-2"
           >
@@ -137,23 +198,52 @@ export function Navbar({ scrollProgress = 0 }) {
             </div>
           </Link>
 
-          {/* Desktop links (plain items on shared glass — no glass on glass) */}
+          {/* Desktop links with persistent sliding Apple Liquid Glass capsule pill */}
           {!isSubPage && (
-            <div className="hidden md:flex items-center gap-1">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleAnchorClick(e, link.href)}
-                  className={`px-3.5 py-2 text-[0.9rem] font-medium rounded-full transition-colors duration-150 focus-visible:outline-2 ${
-                    overDark
-                      ? 'text-white/92 hover:text-white hover:bg-white/10 focus-visible:outline-white'
-                      : 'text-[#211C2C] hover:text-[#5A2982] hover:bg-black/[0.04] focus-visible:outline-[#5A2982]'
-                  }`}
-                >
-                  {link.label}
-                </a>
-              ))}
+            <div
+              ref={trackRef}
+              onPointerLeave={() => setHoveredId(null)}
+              className="hidden md:flex items-center relative"
+            >
+              {pillStyle.ready && (
+                <span
+                  aria-hidden="true"
+                  className={`nav-glass-pill ${overDark ? 'is-dark' : ''}`}
+                  style={{
+                    width: `${pillStyle.width}px`,
+                    transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+                  }}
+                />
+              )}
+              {NAV_LINKS.map((link) => {
+                const isSelected = activeId === link.id;
+                const isHighlighted = targetPillId === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    ref={(el) => {
+                      linkRefs.current[link.id] = el;
+                    }}
+                    href={link.href}
+                    aria-current={isSelected ? 'location' : undefined}
+                    onPointerEnter={() => setHoveredId(link.id)}
+                    onFocus={() => setHoveredId(link.id)}
+                    onBlur={() => setHoveredId(null)}
+                    onClick={(e) => handleAnchorClick(e, link)}
+                    className={`relative z-10 px-4 py-2 text-[0.89rem] font-medium rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      overDark
+                        ? isHighlighted
+                          ? 'text-white focus-visible:outline-white'
+                          : 'text-white/78 hover:text-white focus-visible:outline-white'
+                        : isHighlighted
+                        ? 'text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
+                        : 'text-[#393347] hover:text-[#120F1A] focus-visible:outline-[#5A2982]'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
             </div>
           )}
 
@@ -194,25 +284,48 @@ export function Navbar({ scrollProgress = 0 }) {
           </div>
         </nav>
 
-        {/* Mobile Dropdown Sheet (solid high-contrast panel for readability) */}
+        {/* Mobile Dropdown Sheet — Apple Liquid Glass UI */}
         {!isSubPage && menuOpen && (
           <div
-            className="md:hidden mt-2 rounded-3xl bg-white/98 border border-[#14121B]/12 shadow-[0_20px_50px_rgba(20,12,34,0.16)] p-2"
+            className={`md:hidden mt-2.5 rounded-[26px] p-2.5 lg-menu-enter ${
+              overDark ? 'lg-menu-glass-dark text-white' : 'lg-menu-glass text-[#120F1A]'
+            }`}
             role="dialog"
             aria-label="Mobile menu"
           >
-            <div className="flex flex-col">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleAnchorClick(e, link.href)}
-                  className="px-4 py-3 text-[0.98rem] font-medium text-[#14121B] hover:bg-[#F2ECF8] hover:text-[#5A2982] rounded-2xl transition-colors"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <div className="mt-1 pt-2 border-t border-[#14121B]/8 px-2 pb-1">
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => {
+                const isSelected = activeId === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => handleAnchorClick(e, link)}
+                    className={`px-4 py-3 text-[0.96rem] rounded-2xl transition-all press-tactile flex items-center justify-between ${
+                      overDark
+                        ? isSelected
+                          ? 'bg-white/18 text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.34)]'
+                          : 'text-white/85 font-medium hover:bg-white/10'
+                        : isSelected
+                        ? 'bg-white/75 text-[#120F1A] font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_8px_rgba(0,0,0,0.06)]'
+                        : 'text-[#2C2538] font-medium hover:bg-white/45'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${overDark ? 'bg-white' : 'bg-[#5A2982]'}`}
+                      />
+                    )}
+                  </a>
+                );
+              })}
+              <div
+                className={`mt-1.5 pt-2.5 px-1 pb-0.5 border-t ${
+                  overDark ? 'border-white/14' : 'border-[#120F1A]/10'
+                }`}
+              >
                 <Link
                   to="/register"
                   className="btn-primary-violet w-full py-3 text-[0.95rem]"
