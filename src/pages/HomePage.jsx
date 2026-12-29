@@ -889,7 +889,7 @@ export function HomePage({ onScrollProgress }) {
           </div>
 
           <p className="text-[0.76rem] text-[#686178]">
-            Student coordinator names &amp; contact actions can be updated inside <span className="font-mono-code">src/data/institution.js</span>.
+            {INSTITUTION.department} · {INSTITUTION.shortName} {INSTITUTION.city}.
           </p>
         </div>
       </section>
