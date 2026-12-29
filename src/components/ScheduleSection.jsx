@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -15,12 +15,48 @@ const KIND_STYLE = {
 
 export function ScheduleSection() {
   const [dayKey, setDayKey] = useState('day1');
+  const [hoveredDay, setHoveredDay] = useState(null);
+  const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, ready: false });
+
   const sectionRef = useRef(null);
   const listRef = useRef(null);
   const traceRef = useRef(null);
+  const trackRef = useRef(null);
+  const btnRefs = useRef({});
   const current = WORKSHOP.schedule[dayKey];
 
-  // Animate day switcher rows
+  const targetDay = hoveredDay && btnRefs.current[hoveredDay] ? hoveredDay : dayKey;
+
+  const measurePill = useCallback((id) => {
+    const el = btnRefs.current[id];
+    const track = trackRef.current;
+    if (!el || !track || el.offsetWidth === 0) return;
+    setPillStyle({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+  }, []);
+
+  // Fluid sliding capsule pill matching Navbar mechanics
+  useEffect(() => {
+    measurePill(targetDay);
+  }, [targetDay, measurePill]);
+
+  useEffect(() => {
+    const onResize = () => measurePill(targetDay);
+    window.addEventListener('resize', onResize, { passive: true });
+    const track = trackRef.current;
+    let ro;
+    if (track && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measurePill(targetDay));
+      ro.observe(track);
+    }
+    const t = window.setTimeout(() => measurePill(targetDay), 120);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (ro) ro.disconnect();
+      window.clearTimeout(t);
+    };
+  }, [targetDay, measurePill]);
+
+  // Animate day switcher rows smoothly
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -28,7 +64,7 @@ export function ScheduleSection() {
         gsap.fromTo(
           '.schedule-row',
           { y: 12, opacity: 0.35 },
-          { y: 0, opacity: 1, duration: 0.34, stagger: 0.04, ease: 'power3.out', overwrite: true }
+          { y: 0, opacity: 1, duration: 0.34, stagger: 0.035, ease: 'power3.out', overwrite: true }
         );
       });
       return () => mm.revert();
@@ -71,38 +107,67 @@ export function ScheduleSection() {
               Two-day workshop schedule
             </h2>
             <p className="body-lead text-[#484256] mt-3">
-              {WORKSHOP.event.timeRange} · Exact room slots are editable in{' '}
-              <span className="font-mono-code text-[0.88em]">src/data/workshop.js</span>.
+              {WORKSHOP.event.timeRange} · Guided lab sessions in <span className="font-mono-code text-[0.88em] text-[#5A2982]">dc_shell</span> and <span className="font-mono-code text-[0.88em] text-[#5A2982]">icc2_shell</span>.
             </p>
           </div>
 
+          {/* Fluid sliding Day 1 / Day 2 pill — exact same spring slide as Header */}
           <div
             data-refract
+            data-chromatic="false"
+            data-blur="0"
             data-bezel="12"
-            data-scale="40"
-            className="lg-surface self-start inline-flex items-center p-1.5 rounded-full gap-1"
+            data-scale="22"
+            className="lg-header-clear self-start inline-flex items-center p-1.5 rounded-full"
             role="tablist"
             aria-label="Workshop day schedule"
           >
-            {WORKSHOP.event.days.map((d) => {
-              const selected = dayKey === d.id;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setDayKey(d.id)}
-                  className={`font-display px-4 sm:px-5 py-2 rounded-full text-[0.88rem] font-semibold transition-all duration-200 press-tactile ${
-                    selected
-                      ? 'bg-[#5A2982] text-white shadow-[0_6px_18px_rgba(90,41,130,0.3)]'
-                      : 'text-[#3A3348] hover:text-[#5A2982]'
-                  }`}
-                >
-                  {d.label}
-                </button>
-              );
-            })}
+            <div
+              ref={trackRef}
+              onPointerLeave={() => setHoveredDay(null)}
+              className="relative flex items-center"
+            >
+              {pillStyle.ready && (
+                <span
+                  aria-hidden="true"
+                  className="slide-pill-violet"
+                  style={{
+                    width: `${pillStyle.width}px`,
+                    transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+                  }}
+                />
+              )}
+              {WORKSHOP.event.days.map((d) => {
+                const isHighlighted = targetDay === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    ref={(el) => {
+                      btnRefs.current[d.id] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={dayKey === d.id}
+                    onPointerEnter={() => setHoveredDay(d.id)}
+                    onFocus={() => setHoveredDay(d.id)}
+                    onBlur={(e) => {
+                      if (!trackRef.current?.contains(e.relatedTarget)) {
+                        setHoveredDay(null);
+                      }
+                    }}
+                    onClick={() => {
+                      setDayKey(d.id);
+                      setHoveredDay(null);
+                    }}
+                    className={`relative z-10 font-display px-4 sm:px-5 py-2 rounded-full text-[0.88rem] font-semibold transition-colors duration-200 press-tactile whitespace-nowrap ${
+                      isHighlighted ? 'text-white' : 'text-[#3A3348] hover:text-[#120F1A]'
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

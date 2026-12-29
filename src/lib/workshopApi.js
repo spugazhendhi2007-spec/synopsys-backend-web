@@ -271,7 +271,11 @@ export async function getAdminSession() {
     .eq('user_id', session.user.id)
     .single();
 
-  if (error || !adminRow) return null;
+  if (error || !adminRow) {
+    // Strictly sign out non-allowlisted authenticated accounts so no session lingers
+    await supabase.auth.signOut().catch(() => {});
+    return null;
+  }
   return {
     email: adminRow.email,
     displayName: adminRow.display_name,

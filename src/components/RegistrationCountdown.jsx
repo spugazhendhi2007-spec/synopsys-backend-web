@@ -12,8 +12,8 @@ function splitRemaining(targetMs) {
 }
 
 /**
- * Editorial, backend-driven registration countdown (Blueprint §5).
- * Always reflects actual status & deadline from getPublicEventStatus() — never hardcoded.
+ * Compact editorial registration countdown (Blueprint §5).
+ * Fits cleanly across narrow 320px phones through 1440px+ desktops with zero wrap or overflow.
  */
 export function RegistrationCountdown({ status }) {
   const [tick, setTick] = useState(0);
@@ -35,7 +35,7 @@ export function RegistrationCountdown({ status }) {
 
   if (state === 'full') {
     return (
-      <div className="inline-flex items-center gap-2.5 text-[0.9rem] font-medium text-[#912018]">
+      <div className="inline-flex items-center gap-2 text-[0.88rem] font-medium text-[#912018]">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#B42318] shrink-0" />
         <span>
           Registration full · {status.occupiedSeats}/{status.seatCapacity} seats filled
@@ -46,7 +46,7 @@ export function RegistrationCountdown({ status }) {
 
   if (state === 'closed_manual' || state === 'closed_deadline' || (state === 'open' && rem && rem.diff === 0)) {
     return (
-      <div className="inline-flex items-center gap-2.5 text-[0.9rem] font-medium text-[#912018]">
+      <div className="inline-flex items-center gap-2 text-[0.88rem] font-medium text-[#912018]">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#B42318] shrink-0" />
         <span>{status.closedReason || 'Registration closed'}</span>
       </div>
@@ -56,56 +56,44 @@ export function RegistrationCountdown({ status }) {
   if (!rem) return null;
 
   const pad = (n) => String(n).padStart(2, '0');
-  const label = state === 'scheduled' ? 'Registration opens in' : 'Registration closes in';
+  const label = state === 'scheduled' ? 'Registration opens in' : 'Closes in';
 
   const units = [
     { value: pad(rem.days), label: 'days', accent: false },
-    { value: pad(rem.hours), label: 'hours', accent: false },
+    { value: pad(rem.hours), label: 'hrs', accent: false },
     { value: pad(rem.minutes), label: 'min', accent: false },
     { value: pad(rem.seconds), label: 'sec', accent: true },
   ];
 
   return (
-    <div className="inline-flex flex-col gap-3 max-w-full" aria-live="off">
-      {/* Quiet metadata line: live pulse + plain label + exact IST deadline */}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8rem] sm:text-[0.84rem]">
-        <span className="inline-flex items-center gap-2 font-medium text-[#5A2982]">
-          <span aria-hidden="true" className="relative flex h-2 w-2 shrink-0">
+    <div className="w-full max-w-[20.5rem] sm:max-w-[23rem] flex flex-col gap-2.5" aria-live="off">
+      {/* Compact single-row metadata */}
+      <div className="flex items-center justify-between gap-2 text-[0.76rem] sm:text-[0.8rem]">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[#5A2982] whitespace-nowrap">
+          <span aria-hidden="true" className="relative flex h-1.5 w-1.5 shrink-0">
             <span className="countdown-live-dot absolute inset-0 rounded-full bg-[#7138A3]" />
-            <span className="relative h-2 w-2 rounded-full bg-[#5A2982]" />
+            <span className="relative h-1.5 w-1.5 rounded-full bg-[#5A2982]" />
           </span>
           {label}
         </span>
-        <span aria-hidden="true" className="text-[#120F1A]/25 hidden min-[400px]:inline">
-          ·
-        </span>
-        <span className="text-[#5A5368]">{formatDateTimeIST(targetIso)} IST</span>
+        <span className="text-[#5A5368] truncate">{formatDateTimeIST(targetIso)} IST</span>
       </div>
 
-      {/* Architectural optical numeral readout — zero box clutter, hairline vertical rules */}
-      <div className="inline-flex items-stretch">
-        {units.map((unit, idx) => (
-          <div key={unit.label} className="flex items-stretch">
-            <div
-              className={`flex flex-col min-w-[3.1rem] sm:min-w-[3.85rem] ${
-                idx === 0 ? 'pr-4 sm:pr-5' : idx === units.length - 1 ? 'pl-4 sm:pl-5' : 'px-4 sm:px-5'
+      {/* Tight balanced 4-column optical numeral strip */}
+      <div className="grid grid-cols-4 divide-x divide-[#120F1A]/12 border border-[#120F1A]/10 rounded-2xl bg-white/62 py-2.5 sm:py-3 px-1">
+        {units.map((unit) => (
+          <div key={unit.label} className="flex flex-col items-center justify-center px-1">
+            <span
+              key={unit.accent ? unit.value : undefined}
+              className={`font-display text-[clamp(1.38rem,2.4vw,1.9rem)] font-semibold leading-none tracking-[-0.045em] tabular-nums ${
+                unit.accent ? 'text-[#5A2982] countdown-digit-tick' : 'text-[#120F1A]'
               }`}
             >
-              <span
-                key={unit.accent ? unit.value : undefined}
-                className={`font-display text-[clamp(1.75rem,3.1vw,2.35rem)] font-semibold leading-none tracking-[-0.045em] tabular-nums ${
-                  unit.accent ? 'text-[#5A2982] countdown-digit-tick' : 'text-[#120F1A]'
-                }`}
-              >
-                {unit.value}
-              </span>
-              <span className="mt-1.5 text-[0.72rem] sm:text-[0.75rem] font-medium text-[#5A5368] leading-none">
-                {unit.label}
-              </span>
-            </div>
-            {idx < units.length - 1 && (
-              <span aria-hidden="true" className="w-px self-stretch my-0.5 bg-[#120F1A]/12" />
-            )}
+              {unit.value}
+            </span>
+            <span className="mt-1 text-[0.68rem] sm:text-[0.7rem] font-medium text-[#5A5368] leading-none">
+              {unit.label}
+            </span>
           </div>
         ))}
       </div>

@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ExternalLink, Mail } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { WORKSHOP } from '../data/workshop';
-import { INSTITUTION } from '../data/institution';
+import { INSTITUTION, openContactAction } from '../data/institution';
 
 const FOOTER_LINKS = [
   { label: 'Overview', id: 'about' },
@@ -51,13 +51,15 @@ export function Footer() {
               {INSTITUTION.addressSingleLine}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/80">
-              <a
-                href={`mailto:${INSTITUTION.email}`}
+              <button
+                type="button"
+                onClick={() => openContactAction('email', INSTITUTION.emailEncoded)}
+                aria-label="Email EE-VDT Lab Office"
                 className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
                 <Mail className="w-3.5 h-3.5" />
-                {INSTITUTION.email}
-              </a>
+                Email Lab Office
+              </button>
               <a
                 href={INSTITUTION.website}
                 target="_blank"

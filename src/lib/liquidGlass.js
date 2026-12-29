@@ -291,6 +291,7 @@ export function attachLiquidGlass() {
   };
 
   syncObserved();
+  window.addEventListener('lg:refresh', syncObserved);
   if (wantsSolid?.addEventListener) {
     wantsSolid.addEventListener('change', applyAll);
   }
@@ -301,6 +302,7 @@ export function attachLiquidGlass() {
       clearTimeout(timer);
       resizeObserver.disconnect();
       attrObserver.disconnect();
+      window.removeEventListener('lg:refresh', syncObserved);
       if (wantsSolid?.removeEventListener) {
         wantsSolid.removeEventListener('change', applyAll);
       }

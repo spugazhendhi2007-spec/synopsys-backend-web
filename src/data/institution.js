@@ -1,10 +1,35 @@
 /**
  * SIET · EE-VDT Reusable Institutional Identity & Public Coordinator Directory
- * Source of truth: SIET_EEVDT_Future_Event_Website_Blueprint.md (Version 1.0)
  *
- * Keep institution-level identity separate from event-specific facts (src/data/workshop.js)
- * so every future department event reuses the exact same trademark identity cleanly.
+ * Anti-scraper contact protection:
+ *   - No phone numbers or email addresses are rendered visibly in the HTML DOM.
+ *   - Values below are Base64-encoded (decoded strictly on user click).
+ *   - To update a contact, replace the name and paste `btoa('new-value')` from
+ *     browser console — or plain text also works automatically with `openContact()`.
  */
+
+export function decodeContact(value) {
+  if (!value) return '';
+  if (value.includes('@') || /^\+?\d[\d\s-]{6,}$/.test(value)) return value.trim();
+  try {
+    return atob(value).trim();
+  } catch {
+    return value.trim();
+  }
+}
+
+export function openContactAction(kind, encodedValue) {
+  const raw = decodeContact(encodedValue);
+  if (!raw) return;
+  if (kind === 'email') {
+    window.location.href = `mailto:${raw}`;
+  } else if (kind === 'phone') {
+    window.location.href = `tel:${raw.replace(/\s+/g, '')}`;
+  } else if (kind === 'whatsapp') {
+    const digits = raw.replace(/[^\d]/g, '');
+    window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer');
+  }
+}
 
 export const INSTITUTION = {
   name: 'Sri Shakthi Institute of Engineering and Technology',
@@ -26,75 +51,72 @@ export const INSTITUTION = {
     'Sri Shakthi Nagar, L&T Bypass Road, Chinniyampalayam Post, Coimbatore, Tamil Nadu 641062, India',
   timezone: 'Asia/Kolkata',
   timezoneLabel: 'IST (UTC+05:30)',
-  // NOTE: Intentional spelling `vlsireseachlab` matches the official mailbox in the blueprint.
-  email: 'vlsireseachlab@siet.ac.in',
+  // NOTE: Intentional spelling `vlsireseachlab@siet.ac.in` encoded via btoa()
+  emailEncoded: 'dmxzaXJlc2VhY2hsYWJAc2lldC5hYy5pbg==',
+  email: 'vlsireseachlab@siet.ac.in', // retained for internal email draft reply-to
   social: {
     instagramHandle: '@_beyond_silicon',
     instagramUrl: 'https://www.instagram.com/_beyond_silicon/',
     linkedinLabel: 'SIET EE (VLSI Design and Technology)',
     linkedinUrl: 'https://www.linkedin.com/in/siet-ee-vlsi-design-and-technology-6bb30541a/',
   },
-  // Reusable public coordinator directory (candidate roster from Blueprint §1.1)
+  // Editable Staff / Faculty Coordinators (publicly renders EMAIL ICON ONLY — no visible numbers/emails)
   facultyCoordinators: [
     {
-      name: 'Dr. P. Dhilipkumar',
-      role: 'ASP & HOD / Faculty Convener',
-      email: 'dhilipkumarece@siet.ac.in',
-      phone: '+91 96295 61731',
+      name: 'Faculty Convener (Edit)',
+      role: 'ASP & HOD · Faculty Convener',
+      emailEncoded: 'ZGhpbGlwa3VtYXJlY2VAc2lldC5hYy5pbg==',
     },
     {
-      name: 'Mrs. T. Renita Pearlin',
-      role: 'Assistant Professor / Faculty Coordinator',
-      email: 'trenitacdc@siet.ac.in',
-      phone: '',
+      name: 'Faculty Coordinator 1 (Edit)',
+      role: 'Assistant Professor · EE-VDT',
+      emailEncoded: 'dHJlbml0YWNkY0BzaWV0LmFjLmlu',
     },
     {
-      name: 'Mrs. P. Prisilla Sophia',
-      role: 'Assistant Professor / Faculty Coordinator',
-      email: 'priscillasobhiaece@siet.ac.in',
-      phone: '',
+      name: 'Faculty Coordinator 2 (Edit)',
+      role: 'Assistant Professor · EE-VDT',
+      emailEncoded: 'cHJpc2NpbGxhc29iaGlhZWNlQHNpZXQuYWMuaW4=',
     },
     {
-      name: 'Mrs. C. Prema',
-      role: 'Assistant Professor / Faculty Coordinator',
-      email: 'premacece@siet.ac.in',
-      phone: '',
+      name: 'Faculty Coordinator 3 (Edit)',
+      role: 'Assistant Professor · EE-VDT',
+      emailEncoded: 'cHJlbWFjZWNlQHNpZXQuYWMuaW4=',
     },
     {
-      name: 'Mrs. R. Vasanthi',
-      role: 'Assistant Professor / Faculty Coordinator',
-      email: 'vasanthiece@siet.ac.in',
-      phone: '',
+      name: 'Faculty Coordinator 4 (Edit)',
+      role: 'Assistant Professor · EE-VDT',
+      emailEncoded: 'dmFzYW50aGllY2VAc2lldC5hYy5pbg==',
     },
   ],
+  // Editable Student Coordinators (publicly renders 3 ICON BUTTONS ONLY: Mail, WhatsApp, Call)
   studentCoordinators: [
     {
-      name: 'R.A. Darshan',
+      name: 'Student Coordinator 1 (Edit)',
       role: 'Student Coordinator',
-      email: 'darshanra24vl@srishakthi.ac.in',
-      phone: '+91 97513 40838',
-      whatsapp: '919751340838',
+      emailEncoded: 'ZGFyc2hhbnJhMjR2bEBzcmlzaGFrdGhpLmFjLmlu',
+      phoneEncoded: 'KzkxOTc1MTM0MDgzOA==',
+      whatsappEncoded: 'OTE5NzUxMzQwODM4',
     },
     {
-      name: 'L. Subiksha',
+      name: 'Student Coordinator 2 (Edit)',
       role: 'Student Coordinator',
-      email: 'subikshal24vl@srishakthi.ac.in',
-      phone: '+91 93447 05387',
-      whatsapp: '919344705387',
+      emailEncoded: 'c3ViaWtzaGFsMjR2bEBzcmlzaGFrdGhpLmFjLmlu',
+      phoneEncoded: 'KzkxOTM0NDcwNTM4Nw==',
+      whatsappEncoded: 'OTE5MzQ0NzA1Mzg3',
     },
     {
-      name: 'S.S. Pratiksha',
+      name: 'Student Coordinator 3 (Edit)',
       role: 'Student Coordinator',
-      email: '',
-      phone: '+91 90259 83997',
-      whatsapp: '919025983997',
+      emailEncoded: 'dmxzaXJlc2VhY2hsYWJAc2lldC5hYy5pbg==',
+      phoneEncoded: 'KzkxOTAyNTk4Mzk5Nw==',
+      whatsappEncoded: 'OTE5MDI1OTgzOTk3',
     },
     {
-      name: 'Melvin Joby',
+      name: 'Student Coordinator 4 (Edit)',
       role: 'Student Coordinator',
-      email: '',
-      phone: '+91 96297 20503',
-      whatsapp: '919629720503',
+      emailEncoded: 'dmxzaXJlc2VhY2hsYWJAc2lldC5hYy5pbg==',
+      phoneEncoded: 'KzkxOTYyOTcyMDUwMw==',
+      whatsappEncoded: 'OTE5NjI5NzIwNTAz',
     },
   ],
 };

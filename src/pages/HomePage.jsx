@@ -15,7 +15,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
-import { INSTITUTION } from '../data/institution';
+import { INSTITUTION, openContactAction } from '../data/institution';
 import { getPublicEventStatus } from '../lib/workshopApi';
 import { InteractivePipeline } from '../components/InteractivePipeline';
 import { ScheduleSection } from '../components/ScheduleSection';
@@ -820,7 +820,7 @@ export function HomePage({ onScrollProgress }) {
       </section>
 
       {/* =================================================================
-          SECTION 14: OFFICIAL SIET · EE-VDT COORDINATOR DIRECTORY (Blueprint §1.1)
+          SECTION 14: PRIVACY-PROTECTED COORDINATOR DIRECTORY (Icon-only actions, no scraped numbers/emails)
          ================================================================= */}
       <section id="contact" className="reveal-group py-20 sm:py-24 bg-[#F7F6FA] border-t border-[#120F1A]/8">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
@@ -830,79 +830,86 @@ export function HomePage({ onScrollProgress }) {
                 Organizing contacts
               </h2>
               <p className="reveal-item text-[0.94rem] text-[#484256] mt-1.5">
-                {INSTITUTION.department} · {INSTITUTION.shortName} {INSTITUTION.city}.
+                Tap an icon below to reach the team directly. Raw contact details are hidden from automated scrapers.
               </p>
             </div>
-            <a
-              href={`mailto:${INSTITUTION.email}`}
-              className="reveal-item inline-flex items-center gap-2 rounded-full bg-white border border-[#120F1A]/12 px-4 py-2 text-[0.86rem] font-semibold text-[#5A2982] hover:bg-[#F2ECF8] transition-colors self-start"
+            <button
+              type="button"
+              onClick={() => openContactAction('email', INSTITUTION.emailEncoded)}
+              aria-label="Email EE-VDT Lab Office"
+              className="reveal-item inline-flex items-center gap-2 rounded-full bg-white border border-[#120F1A]/12 px-4 py-2.5 text-[0.86rem] font-semibold text-[#5A2982] hover:bg-[#F2ECF8] transition-colors self-start press-tactile"
             >
               <Mail className="w-4 h-4" />
-              {INSTITUTION.email}
-            </a>
+              Email Lab Office
+            </button>
           </div>
 
-          {/* Faculty Conveners / Coordinators */}
+          {/* Faculty / Staff Coordinators — EMAIL ICON ONLY */}
           <div className="reveal-item">
             <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
               Faculty conveners &amp; coordinators
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {INSTITUTION.facultyCoordinators.map((f) => (
-                <div key={f.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5">
-                  <div className="font-display text-[1.02rem] font-semibold text-[#120F1A]">{f.name}</div>
-                  <div className="text-[0.8rem] text-[#5A5368] mt-0.5">{f.role}</div>
-                  <div className="mt-3 space-y-1.5 text-[0.84rem] text-[#393446]">
-                    {f.phone && (
-                      <a href={`tel:${f.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
-                        <Phone className="w-3.5 h-3.5 shrink-0" />
-                        {f.phone}
-                      </a>
-                    )}
-                    <a href={`mailto:${f.email}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors break-all">
-                      <Mail className="w-3.5 h-3.5 shrink-0" />
-                      {f.email}
-                    </a>
+                <div key={f.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="font-display text-[1rem] font-semibold text-[#120F1A] truncate">{f.name}</div>
+                    <div className="text-[0.78rem] text-[#5A5368] mt-0.5 truncate">{f.role}</div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => openContactAction('email', f.emailEncoded)}
+                    aria-label={`Email ${f.name}`}
+                    title="Send email"
+                    className="h-10 w-10 shrink-0 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                  >
+                    <Mail className="w-4 h-4" />
+                  </button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Student Coordinators */}
+          {/* Student Coordinators — 3 ICONS ONLY (Email, WhatsApp, Call) */}
           <div className="reveal-item">
             <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
               Student coordinators
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {INSTITUTION.studentCoordinators.map((s) => (
-                <div key={s.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5 flex flex-col justify-between">
+                <div key={s.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5 flex flex-col justify-between gap-4">
                   <div>
-                    <div className="font-display text-[1rem] font-semibold text-[#120F1A]">{s.name}</div>
+                    <div className="font-display text-[0.98rem] font-semibold text-[#120F1A]">{s.name}</div>
                     <div className="text-[0.78rem] text-[#5A5368] mt-0.5">{s.role}</div>
                   </div>
-                  <div className="mt-3 space-y-1.5 text-[0.82rem] text-[#393446]">
-                    <a href={`tel:${s.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
-                      <Phone className="w-3.5 h-3.5 shrink-0" />
-                      {s.phone}
-                    </a>
-                    {s.whatsapp && (
-                      <a
-                        href={`https://wa.me/${s.whatsapp}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 font-medium text-[#067647] hover:underline"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                        WhatsApp
-                      </a>
-                    )}
-                    {s.email && (
-                      <a href={`mailto:${s.email}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors break-all text-[0.78rem]">
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
-                        {s.email}
-                      </a>
-                    )}
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openContactAction('email', s.emailEncoded)}
+                      aria-label={`Email ${s.name}`}
+                      title="Send email"
+                      className="h-10 w-10 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                    >
+                      <Mail className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openContactAction('whatsapp', s.whatsappEncoded)}
+                      aria-label={`Message ${s.name} on WhatsApp`}
+                      title="WhatsApp message"
+                      className="h-10 w-10 rounded-full bg-[#ECFDF3] hover:bg-[#067647] text-[#067647] hover:text-white border border-[#067647]/20 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#067647]"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openContactAction('phone', s.phoneEncoded)}
+                      aria-label={`Call ${s.name}`}
+                      title="Phone call"
+                      className="h-10 w-10 rounded-full bg-[#F4F3F7] hover:bg-[#120F1A] text-[#120F1A] hover:text-white border border-[#120F1A]/15 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#120F1A]"
+                    >
+                      <Phone className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -910,7 +917,7 @@ export function HomePage({ onScrollProgress }) {
           </div>
 
           <p className="text-[0.76rem] text-[#686178]">
-            Department roster prefilled from the {INSTITUTION.compactIdentity} institutional blueprint. Confirm active event assignments before publishing.
+            Edit coordinator names and encoded contacts inside <span className="font-mono-code">src/data/institution.js</span> before final publishing.
           </p>
         </div>
       </section>

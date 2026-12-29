@@ -22,18 +22,19 @@ export function Navbar({ scrollProgress = 0 }) {
 
   const linkRefs = useRef({});
   const trackRef = useRef(null);
+  const popoverRef = useRef(null);
   const lockSpyUntilRef = useRef(0);
 
   const location = useLocation();
   const navigate = useNavigate();
   const isSubPage = location.pathname === '/register' || location.pathname === '/privacy-policy';
 
-  const targetPillId = hoveredId || activeId;
+  const targetPillId = hoveredId && linkRefs.current[hoveredId] ? hoveredId : activeId;
 
   const measurePill = useCallback((id) => {
     const el = linkRefs.current[id];
     const track = trackRef.current;
-    if (!el || !track) return;
+    if (!el || !track || el.offsetWidth === 0) return;
     setPillStyle({
       left: el.offsetLeft,
       width: el.offsetWidth,
@@ -41,25 +42,34 @@ export function Navbar({ scrollProgress = 0 }) {
     });
   }, []);
 
-  // Slide glass pill smoothly whenever activeId or hoveredId changes
+  // Slide glass pill smoothly whenever target changes (never collapses to 0 width)
   useEffect(() => {
     if (isSubPage) return;
     measurePill(targetPillId);
   }, [targetPillId, isSubPage, measurePill]);
 
-  // Keep glass pill aligned on viewport resize / font load
+  // Keep glass pill aligned on resize, font load, and track layout changes
   useEffect(() => {
     if (isSubPage) return undefined;
     const onResize = () => measurePill(targetPillId);
     window.addEventListener('resize', onResize, { passive: true });
-    const t = window.setTimeout(() => measurePill(targetPillId), 120);
+    const track = trackRef.current;
+    let ro;
+    if (track && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measurePill(targetPillId));
+      ro.observe(track);
+    }
+    const t1 = window.setTimeout(() => measurePill(targetPillId), 120);
+    const t2 = window.setTimeout(() => measurePill(targetPillId), 450);
     return () => {
       window.removeEventListener('resize', onResize);
-      window.clearTimeout(t);
+      if (ro) ro.disconnect();
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
     };
   }, [isSubPage, targetPillId, measurePill]);
 
-  // Adaptive light/dark tone + scroll-spy so the glass pill stays on the current section
+  // Adaptive light/dark tone + scroll-spy so the glass pill persists on the active section
   useEffect(() => {
     let rafId = 0;
 
@@ -84,9 +94,8 @@ export function Navbar({ scrollProgress = 0 }) {
       }
       setOverDark(isDarkBehind);
 
-      // Update active section on manual scroll (paused briefly while clicking a nav link)
       if (Date.now() > lockSpyUntilRef.current) {
-        const spyLine = window.innerHeight * 0.32;
+        const spyLine = window.innerHeight * 0.34;
         let current = NAV_LINKS[0].id;
         for (const item of NAV_LINKS) {
           const sec = document.getElementById(item.id);
@@ -104,28 +113,77 @@ export function Navbar({ scrollProgress = 0 }) {
       if (!rafId) rafId = window.requestAnimationFrame(updateHeaderState);
     };
 
+    const releaseSpyLock = () => {
+      lockSpyUntilRef.current = 0;
+    };
+
     updateHeaderState();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('wheel', releaseSpyLock, { passive: true });
+    window.addEventListener('touchstart', releaseSpyLock, { passive: true });
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('wheel', releaseSpyLock);
+      window.removeEventListener('touchstart', releaseSpyLock);
     };
   }, [isSubPage, location.pathname]);
 
+  // Close mobile popover on route change
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  // Close mobile expandable header with Escape key
+  // Scroll-lock & automatic close when user tries to scroll with mobile menu open
+  // (page never scrolls behind the open popover; first scroll/swipe closes it cleanly)
   useEffect(() => {
     if (!menuOpen) return undefined;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    let touchStartY = 0;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
+    const onWheel = (e) => {
+      e.preventDefault();
+      setMenuOpen(false);
+    };
+    const onTouchStart = (e) => {
+      touchStartY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e) => {
+      const currentY = e.touches[0]?.clientY ?? touchStartY;
+      if (Math.abs(currentY - touchStartY) > 6) {
+        e.preventDefault();
+        setMenuOpen(false);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+    };
+  }, [menuOpen]);
+
+  // Trigger Chromium SDF refraction recalculation when compact popover mounts
+  useEffect(() => {
+    if (!menuOpen || !popoverRef.current) return;
+    window.dispatchEvent(new CustomEvent('lg:refresh'));
   }, [menuOpen]);
 
   const handleAnchorClick = (e, item) => {
@@ -133,7 +191,7 @@ export function Navbar({ scrollProgress = 0 }) {
     setMenuOpen(false);
     setActiveId(item.id);
     setHoveredId(null);
-    lockSpyUntilRef.current = Date.now() + 900;
+    lockSpyUntilRef.current = Date.now() + 1300;
 
     if (isSubPage) {
       navigate('/');
@@ -149,7 +207,7 @@ export function Navbar({ scrollProgress = 0 }) {
 
   return (
     <header className="no-print fixed top-0 left-0 right-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
-      {/* Invisible tap-outside closer (ZERO blur, ZERO tint — page behind stays 100% sharp) */}
+      {/* Transparent tap-outside closer (zero blur, zero tint — page stays 100% sharp) */}
       {!isSubPage && menuOpen && (
         <div
           aria-hidden="true"
@@ -172,206 +230,194 @@ export function Navbar({ scrollProgress = 0 }) {
       )}
 
       <div className="relative z-10 mx-auto max-w-6xl pointer-events-auto">
+        {/* Top short clear Liquid Glass header bar (always compact — never turns into a giant box) */}
         <nav
           aria-label="Primary navigation"
           data-refract
           data-chromatic="false"
           data-blur="0"
           data-saturate="150"
-          data-bezel={menuOpen ? '20' : '16'}
-          data-scale={menuOpen ? '28' : '22'}
+          data-bezel="16"
+          data-scale="22"
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
-          } ${menuOpen ? 'is-menu-open' : ''} rounded-[30px] px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
+          } flex items-center justify-between gap-3 rounded-full px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
             scrolled && !overDark ? 'shadow-[0_14px_38px_rgba(25,13,42,0.1)]' : ''
           }`}
         >
-          {/* Persistent top bar row */}
-          <div className="flex items-center justify-between gap-3">
-            {/* Brand */}
-            <Link
-              to="/"
-              onClick={() => {
-                setMenuOpen(false);
-                if (!isSubPage) {
-                  setActiveId('about');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
-              className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 focus-visible:outline-2 focus-visible:outline-[#5A2982] focus-visible:outline-offset-2"
-            >
-              <BrandMark size={28} light={overDark} />
-              <div className="flex flex-col leading-none">
-                <span
-                  className={`font-display whitespace-nowrap text-[0.9rem] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
-                    overDark ? 'text-white' : 'text-[#120F1A]'
-                  }`}
-                >
-                  {WORKSHOP.brand.institutionShort}
-                  <span className="hidden min-[380px]:inline"> · {WORKSHOP.brand.departmentShort}</span>
-                </span>
-                <span
-                  className={`whitespace-nowrap text-[0.72rem] tracking-[0.005em] mt-0.5 hidden sm:block transition-colors duration-200 ${
-                    overDark ? 'text-white/75' : 'text-[#4E475D]'
-                  }`}
-                >
-                  {WORKSHOP.brand.shortTitle}
-                </span>
-              </div>
-            </Link>
-
-            {/* Desktop links with persistent sliding Apple Liquid Glass capsule pill */}
-            {!isSubPage && (
-              <div
-                ref={trackRef}
-                onPointerLeave={() => setHoveredId(null)}
-                className="hidden md:flex items-center relative"
+          {/* Brand */}
+          <Link
+            to="/"
+            onClick={() => {
+              setMenuOpen(false);
+              if (!isSubPage) {
+                setActiveId('about');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 focus-visible:outline-2 focus-visible:outline-[#5A2982] focus-visible:outline-offset-2"
+          >
+            <BrandMark size={28} light={overDark} />
+            <div className="flex flex-col leading-none">
+              <span
+                className={`font-display whitespace-nowrap text-[0.9rem] font-semibold tracking-[-0.025em] transition-colors duration-200 ${
+                  overDark ? 'text-white' : 'text-[#120F1A]'
+                }`}
               >
-                {pillStyle.ready && (
-                  <span
-                    aria-hidden="true"
-                    className={`nav-glass-pill ${overDark ? 'is-dark' : ''}`}
-                    style={{
-                      width: `${pillStyle.width}px`,
-                      transform: `translate3d(${pillStyle.left}px, 0, 0)`,
-                    }}
-                  />
-                )}
-                {NAV_LINKS.map((link) => {
-                  const isSelected = activeId === link.id;
-                  const isHighlighted = targetPillId === link.id;
-                  return (
-                    <a
-                      key={link.href}
-                      ref={(el) => {
-                        linkRefs.current[link.id] = el;
-                      }}
-                      href={link.href}
-                      aria-current={isSelected ? 'location' : undefined}
-                      onPointerEnter={() => setHoveredId(link.id)}
-                      onFocus={() => setHoveredId(link.id)}
-                      onBlur={() => setHoveredId(null)}
-                      onClick={(e) => handleAnchorClick(e, link)}
-                      className={`relative z-10 px-4 py-2 text-[0.89rem] font-medium rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                        overDark
-                          ? isHighlighted
-                            ? 'text-white focus-visible:outline-white'
-                            : 'text-white/78 hover:text-white focus-visible:outline-white'
-                          : isHighlighted
-                          ? 'text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
-                          : 'text-[#393347] hover:text-[#120F1A] focus-visible:outline-[#5A2982]'
-                      }`}
-                    >
-                      {link.label}
-                    </a>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Action cluster */}
-            <div className="flex items-center gap-2">
-              {isSubPage ? (
-                <Link
-                  to="/"
-                  className="btn-secondary-quiet inline-flex items-center gap-1.5 px-4 py-2 text-[0.86rem] sm:px-5 sm:py-2 sm:text-[0.9rem]"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Back to workshop</span>
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/register"
-                    className="btn-primary-violet px-4 py-2 text-[0.86rem] sm:px-5 sm:py-2.5 sm:text-[0.9rem]"
-                  >
-                    <span>Register</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setMenuOpen((prev) => !prev)}
-                    aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                    aria-expanded={menuOpen}
-                    aria-controls="mobile-nav-panel"
-                    className={`md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full press-tactile focus-visible:outline-2 transition-colors ${
-                      overDark
-                        ? 'text-white hover:bg-white/12 focus-visible:outline-white'
-                        : 'text-[#14121B] hover:bg-black/5 focus-visible:outline-[#5A2982]'
-                    }`}
-                  >
-                    {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                  </button>
-                </>
-              )}
+                {WORKSHOP.brand.institutionShort}
+                <span className="hidden min-[380px]:inline"> · {WORKSHOP.brand.departmentShort}</span>
+              </span>
+              <span
+                className={`whitespace-nowrap text-[0.72rem] tracking-[0.005em] mt-0.5 hidden sm:block transition-colors duration-200 ${
+                  overDark ? 'text-white/75' : 'text-[#4E475D]'
+                }`}
+              >
+                {WORKSHOP.brand.shortTitle}
+              </span>
             </div>
-          </div>
+          </Link>
 
-          {/* Mobile expandable crystal-clear Liquid Glass section (single unified surface) */}
+          {/* Desktop links with persistent sliding Apple Liquid Glass capsule pill */}
           {!isSubPage && (
             <div
-              id="mobile-nav-panel"
-              data-open={menuOpen ? 'true' : 'false'}
-              aria-hidden={!menuOpen}
-              className="md:hidden nav-expand-body"
+              ref={trackRef}
+              onPointerLeave={() => setHoveredId(null)}
+              className="hidden md:flex items-center relative"
             >
-              <div className="nav-expand-inner">
-                <div
-                  className={`mt-2.5 pt-2.5 pb-1.5 px-0.5 border-t ${
-                    overDark ? 'border-white/18' : 'border-[#120F1A]/12'
-                  }`}
-                >
-                  <div className="flex flex-col gap-1">
-                    {NAV_LINKS.map((link) => {
-                      const isSelected = activeId === link.id;
-                      return (
-                        <a
-                          key={link.href}
-                          href={link.href}
-                          tabIndex={menuOpen ? 0 : -1}
-                          aria-current={isSelected ? 'location' : undefined}
-                          onClick={(e) => handleAnchorClick(e, link)}
-                          className={`px-4 py-3 text-[0.98rem] rounded-2xl transition-colors press-tactile flex items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-1 ${
-                            overDark
-                              ? isSelected
-                                ? 'nav-mobile-active-dark text-white font-semibold focus-visible:outline-white'
-                                : 'nav-mobile-item-dark text-white/95 font-medium hover:bg-white/16 focus-visible:outline-white'
-                              : isSelected
-                              ? 'nav-mobile-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
-                              : 'nav-mobile-item text-[#120F1A] font-medium hover:bg-white/65 focus-visible:outline-[#5A2982]'
-                          }`}
-                        >
-                          <span>{link.label}</span>
-                          {isSelected && (
-                            <span
-                              aria-hidden="true"
-                              className={`h-1.5 w-1.5 rounded-full ${overDark ? 'bg-white' : 'bg-[#5A2982]'}`}
-                            />
-                          )}
-                        </a>
-                      );
-                    })}
-                  </div>
-                  <div
-                    className={`mt-2.5 pt-2.5 border-t ${
-                      overDark ? 'border-white/16' : 'border-[#120F1A]/10'
+              {pillStyle.ready && (
+                <span
+                  aria-hidden="true"
+                  className={`nav-glass-pill ${overDark ? 'is-dark' : ''}`}
+                  style={{
+                    width: `${pillStyle.width}px`,
+                    transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+                  }}
+                />
+              )}
+              {NAV_LINKS.map((link) => {
+                const isSelected = activeId === link.id;
+                const isHighlighted = targetPillId === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    ref={(el) => {
+                      linkRefs.current[link.id] = el;
+                    }}
+                    href={link.href}
+                    aria-current={isSelected ? 'location' : undefined}
+                    onPointerEnter={() => setHoveredId(link.id)}
+                    onFocus={() => setHoveredId(link.id)}
+                    onBlur={(e) => {
+                      if (!trackRef.current?.contains(e.relatedTarget)) {
+                        setHoveredId(null);
+                      }
+                    }}
+                    onClick={(e) => handleAnchorClick(e, link)}
+                    className={`relative z-10 px-4 py-2 text-[0.89rem] font-medium rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      overDark
+                        ? isHighlighted
+                          ? 'text-white focus-visible:outline-white'
+                          : 'text-white/80 hover:text-white focus-visible:outline-white'
+                        : isHighlighted
+                        ? 'text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
+                        : 'text-[#393347] hover:text-[#120F1A] focus-visible:outline-[#5A2982]'
                     }`}
                   >
-                    <Link
-                      to="/register"
-                      tabIndex={menuOpen ? 0 : -1}
-                      onClick={() => setMenuOpen(false)}
-                      className="btn-primary-violet w-full py-3 text-[0.95rem]"
-                    >
-                      Register for workshop
-                      <ArrowUpRight className="w-4 h-4" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
+                    {link.label}
+                  </a>
+                );
+              })}
             </div>
           )}
+
+          {/* Action cluster */}
+          <div className="flex items-center gap-2">
+            {isSubPage ? (
+              <Link
+                to="/"
+                className="btn-secondary-quiet inline-flex items-center gap-1.5 px-4 py-2 text-[0.86rem] sm:px-5 sm:py-2 sm:text-[0.9rem]"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back to workshop</span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="btn-primary-violet px-4 py-2 text-[0.86rem] sm:px-5 sm:py-2.5 sm:text-[0.9rem]"
+                >
+                  <span>Register</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                  aria-expanded={menuOpen}
+                  aria-controls="mobile-nav-popover"
+                  className={`md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full press-tactile focus-visible:outline-2 transition-colors ${
+                    overDark
+                      ? 'text-white hover:bg-white/14 focus-visible:outline-white'
+                      : 'text-[#14121B] hover:bg-black/6 focus-visible:outline-[#5A2982]'
+                  }`}
+                >
+                  {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
+              </>
+            )}
+          </div>
         </nav>
+
+        {/* Mobile compact floating Apple crystal-glass popover — ONLY nav links, zero giant box */}
+        {!isSubPage && menuOpen && (
+          <div
+            ref={popoverRef}
+            id="mobile-nav-popover"
+            role="menu"
+            aria-label="Workshop sections"
+            data-refract
+            data-chromatic="false"
+            data-blur="0"
+            data-saturate="150"
+            data-bezel="14"
+            data-scale="16"
+            className={`md:hidden ml-auto mt-2.5 w-[188px] rounded-[26px] p-1.5 lg-popover-enter ${
+              overDark ? 'lg-popover-clear-dark text-white' : 'lg-popover-clear text-[#120F1A]'
+            }`}
+          >
+            <div className="flex flex-col gap-0.5">
+              {NAV_LINKS.map((link) => {
+                const isSelected = activeId === link.id;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    role="menuitem"
+                    aria-current={isSelected ? 'location' : undefined}
+                    onClick={(e) => handleAnchorClick(e, link)}
+                    className={`px-3.5 py-2.5 text-[0.94rem] rounded-full transition-colors press-tactile flex items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-1 ${
+                      overDark
+                        ? isSelected
+                          ? 'nav-mobile-active-dark text-white font-semibold focus-visible:outline-white'
+                          : 'text-white/92 font-medium hover:bg-white/14 focus-visible:outline-white'
+                        : isSelected
+                        ? 'nav-mobile-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
+                        : 'text-[#120F1A] font-medium hover:bg-white/55 focus-visible:outline-[#5A2982]'
+                    }`}
+                  >
+                    <span>{link.label}</span>
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full shrink-0 ${overDark ? 'bg-white' : 'bg-[#5A2982]'}`}
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

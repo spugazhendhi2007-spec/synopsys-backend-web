@@ -109,6 +109,12 @@ export function AdminPage() {
   }, []);
 
   useEffect(() => {
+    // Hard-block search engine indexing on hidden admin route
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+
     let alive = true;
     getAdminSession()
       .then((s) => {
@@ -119,6 +125,7 @@ export function AdminPage() {
       });
     return () => {
       alive = false;
+      meta.remove();
     };
   }, []);
 

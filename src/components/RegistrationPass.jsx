@@ -43,8 +43,7 @@ export function RegistrationPass({ record }) {
         <div className="no-print mb-5 rounded-2xl border border-[#5A2982]/25 bg-[#F2ECF8]/80 px-4 py-3 text-[0.84rem] text-[#361751] flex items-start gap-2.5">
           <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#5A2982]" />
           <span>
-            <strong>Preview mode:</strong> Saved in this browser session so you can inspect it inside{' '}
-            <Link to="/admin" className="underline font-semibold">/admin</Link>. Connect Supabase env vars for live persistence (see <span className="font-mono-code">supabase/README.md</span>).
+            <strong>Preview mode:</strong> Saved in this browser session only. Connect Supabase env vars for live persistence.
           </span>
         </div>
       )}

@@ -91,6 +91,20 @@ export const WORKSHOP = {
     labPhotoUrl: './assets/lab-image.jpeg', // Real SIET EE-VDT VLSI lab photo from assests/
   },
 
+  // Video-to-Frame Scroll Scrub Configuration (30 fps x 5 sec = 150 frames)
+  // Run: scripts/extract-frames.ps1 -VideoPath ".\your-video.mp4"
+  // Then set `enabled: true` below to swap in your real video frames automatically.
+  pipelineFrames: {
+    enabled: false,
+    basePath: './assets/pipeline-frames',
+    prefix: 'frame_',
+    ext: 'webp',
+    count: 150,
+    fps: 30,
+    durationSec: 5,
+    pad: 4,
+  },
+
   pathway: [
     {
       step: '01',
