@@ -180,10 +180,13 @@ export function Navbar({ scrollProgress = 0 }) {
     };
   }, [menuOpen]);
 
-  // Trigger Chromium SDF refraction recalculation when compact popover mounts
+  // Trigger Chromium SDF refraction recalculation right after the 5 floating pills mount
   useEffect(() => {
-    if (!menuOpen || !popoverRef.current) return;
-    window.dispatchEvent(new CustomEvent('lg:refresh'));
+    if (!menuOpen || !popoverRef.current) return undefined;
+    const raf = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new CustomEvent('lg:refresh'));
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [menuOpen]);
 
   const handleAnchorClick = (e, item) => {
@@ -368,54 +371,51 @@ export function Navbar({ scrollProgress = 0 }) {
           </div>
         </nav>
 
-        {/* Mobile compact floating Apple crystal-glass popover — ONLY nav links, zero giant box */}
+        {/* Mobile separate floating Apple crystal-glass pills — NO outer box, smooth staggered unfold */}
         {!isSubPage && menuOpen && (
           <div
             ref={popoverRef}
             id="mobile-nav-popover"
             role="menu"
             aria-label="Workshop sections"
-            data-refract
-            data-chromatic="false"
-            data-blur="0"
-            data-saturate="150"
-            data-bezel="14"
-            data-scale="16"
-            className={`md:hidden ml-auto mt-2.5 w-[188px] rounded-[26px] p-1.5 lg-popover-enter ${
-              overDark ? 'lg-popover-clear-dark text-white' : 'lg-popover-clear text-[#120F1A]'
-            }`}
+            className="md:hidden mt-3 flex flex-col items-end gap-2 pr-0.5 pointer-events-none"
           >
-            <div className="flex flex-col gap-0.5">
-              {NAV_LINKS.map((link) => {
-                const isSelected = activeId === link.id;
-                return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    role="menuitem"
-                    aria-current={isSelected ? 'location' : undefined}
-                    onClick={(e) => handleAnchorClick(e, link)}
-                    className={`px-3.5 py-2.5 text-[0.94rem] rounded-full transition-colors press-tactile flex items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-1 ${
-                      overDark
-                        ? isSelected
-                          ? 'nav-mobile-active-dark text-white font-semibold focus-visible:outline-white'
-                          : 'text-white/92 font-medium hover:bg-white/14 focus-visible:outline-white'
-                        : isSelected
-                        ? 'nav-mobile-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
-                        : 'text-[#120F1A] font-medium hover:bg-white/55 focus-visible:outline-[#5A2982]'
-                    }`}
-                  >
-                    <span>{link.label}</span>
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full shrink-0 ${overDark ? 'bg-white' : 'bg-[#5A2982]'}`}
-                      />
-                    )}
-                  </a>
-                );
-              })}
-            </div>
+            {NAV_LINKS.map((link, idx) => {
+              const isSelected = activeId === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  role="menuitem"
+                  aria-current={isSelected ? 'location' : undefined}
+                  onClick={(e) => handleAnchorClick(e, link)}
+                  data-refract
+                  data-chromatic="false"
+                  data-blur="0"
+                  data-saturate="150"
+                  data-bezel="10"
+                  data-scale="10"
+                  style={{ animationDelay: `${idx * 45}ms` }}
+                  className={`pointer-events-auto lg-float-pill-enter min-w-[148px] px-5 py-2.5 text-[0.95rem] rounded-full press-tactile flex items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    overDark
+                      ? isSelected
+                        ? 'lg-chip-clear-dark is-active text-white font-semibold focus-visible:outline-white'
+                        : 'lg-chip-clear-dark text-white/95 font-medium focus-visible:outline-white'
+                      : isSelected
+                      ? 'lg-chip-clear is-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
+                      : 'lg-chip-clear text-[#120F1A] font-medium focus-visible:outline-[#5A2982]'
+                  }`}
+                >
+                  <span>{link.label}</span>
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${overDark ? 'bg-white' : 'bg-[#5A2982]'}`}
+                    />
+                  )}
+                </a>
+              );
+            })}
           </div>
         )}
       </div>
