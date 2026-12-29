@@ -286,17 +286,16 @@ export async function getAdminSession() {
 
 export async function signInAdmin(email, password) {
   if (!isSupabaseConfigured) {
-    const demoUser = {
-      email: email?.trim() || 'supervisor@siet.ac.in',
-      displayName: 'EE (VDT) Supervisor (Preview)',
-      role: 'supervisor',
-      isDemo: true,
-    };
-    sessionStorage.setItem(DEMO_STORAGE_KEYS.session, JSON.stringify(demoUser));
-    return demoUser;
+    throw new Error(
+      'Supabase authentication is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY) in .env.local or Vercel environment variables.'
+    );
+  }
+  const cleanEmail = email?.trim() || '';
+  if (!cleanEmail || !password) {
+    throw new Error('Enter both supervisor email and password.');
   }
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim(),
+    email: cleanEmail,
     password,
   });
   if (error) throw new Error(error.message);
@@ -317,6 +316,20 @@ export async function signInAdmin(email, password) {
     role: adminRow.role,
     isDemo: false,
   };
+}
+
+export function enterLocalPreviewMode() {
+  if (isSupabaseConfigured) {
+    throw new Error('Preview mode is disabled when live Supabase is connected.');
+  }
+  const demoUser = {
+    email: 'supervisor@siet.ac.in',
+    displayName: 'EE (VDT) Supervisor (Preview)',
+    role: 'supervisor',
+    isDemo: true,
+  };
+  sessionStorage.setItem(DEMO_STORAGE_KEYS.session, JSON.stringify(demoUser));
+  return demoUser;
 }
 
 export async function signOutAdmin() {

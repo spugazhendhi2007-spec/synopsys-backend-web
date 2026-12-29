@@ -43,6 +43,9 @@ export const WORKSHOP = {
     seatsTotal: 60, // fallback display — live count comes from Supabase event_settings
     registrationDeadline: '18 January 2027, 11:59 PM IST', // fallback — live deadline comes from event_settings
     venueName: 'Sri Shakthi Tech Park — VLSI Lab (Hall TBD)',
+    websiteUrl: 'https://synopsys-backend-web.vercel.app/',
+    // Paste the official WhatsApp group invite URL once created (automatically omitted from emails when empty):
+    whatsappGroupUrl: '',
     addressLines: INSTITUTION.addressLines,
     mapUrl: INSTITUTION.contactUrl,
     mapEmbedNote: 'Hosted inside Sri Shakthi Tech Park on the SIET Coimbatore campus along L&T Bypass Road. Exact lab room number will be confirmed in your entry email.',

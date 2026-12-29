@@ -52,6 +52,7 @@ export function InspectDrawer({
 
   const [copiedUtr, setCopiedUtr] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState('');
+  const [showEmailPreview, setShowEmailPreview] = useState(false);
 
   const [accomStatus, setAccomStatus] = useState('requested');
   const [accomVerified, setAccomVerified] = useState('0');
@@ -65,6 +66,7 @@ export function InspectDrawer({
     setRejectReason(record.rejectionReason || REJECT_PRESETS[0]);
     setZoomOpen(false);
     setCopiedEmail('');
+    setShowEmailPreview(false);
     setAccomStatus(record.accommodationStatus || 'requested');
     setAccomVerified(String(record.accommodationVerifiedInr ?? 0));
     setAccomNote(record.accommodationNote || '');
@@ -120,10 +122,22 @@ export function InspectDrawer({
     }
   };
 
-  const handleCopyEmail = async () => {
+  const handleQuickSendEmail = async () => {
+    // Open Gmail synchronously inside the user gesture so Chrome popup blockers never block it
+    const win = window.open(emailDraft.gmailComposeUrl, '_blank', 'noopener,noreferrer');
     const mode = await copyRichEmail(emailDraft);
-    setCopiedEmail(mode === 'rich' ? 'Copied formatted email' : 'Copied plain text email');
-    setTimeout(() => setCopiedEmail(''), 2400);
+    if (mode === 'rich') {
+      setCopiedEmail('Formatted email copied — press Ctrl+V in Gmail, review, and click Send.');
+    } else if (mode === 'plain') {
+      setCopiedEmail('Email text copied — paste into Gmail, review, and click Send.');
+    } else {
+      setCopiedEmail(
+        win
+          ? 'Gmail opened. Copy the preview below and paste into Gmail to preserve bold formatting.'
+          : 'Allow popups or open Gmail manually, then paste the formatted preview below.'
+      );
+    }
+    setTimeout(() => setCopiedEmail(''), 7000);
   };
 
   const handleSaveAccom = async () => {
@@ -438,35 +452,71 @@ export function InspectDrawer({
               </section>
             )}
 
-            {/* Quick Email Draft (manual send — never fakes delivery) */}
-            <section className="rounded-2xl border border-[#120F1A]/10 p-4 space-y-2.5">
+            {/* Quick Send Confirmation Email (manual send in Gmail with preserved rich HTML) */}
+            <section className="rounded-2xl border border-[#120F1A]/10 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-[0.84rem] font-semibold text-[#120F1A] flex items-center gap-1.5">
                   <Mail className="w-4 h-4 text-[#5A2982]" />
-                  Quick email draft
+                  {record.status === 'verified' ? 'Confirmation email' : 'Communication draft'}
                 </h3>
-                <span className="text-[0.7rem] text-[#686178]">Manual send</span>
-              </div>
-              <p className="text-[0.78rem] text-[#5A5368]">
-                Subject: <span className="text-[#120F1A] font-medium">{emailDraft.subject}</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={handleCopyEmail}
-                  className="btn-primary-violet px-4 py-2 text-[0.82rem]"
+                  onClick={() => setShowEmailPreview((v) => !v)}
+                  className="text-[0.74rem] font-semibold text-[#5A2982] hover:underline"
                 >
-                  {copiedEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedEmail || 'Copy rich email'}
+                  {showEmailPreview ? 'Hide preview' : 'Preview email'}
                 </button>
-                <a
-                  href={emailDraft.mailtoUrl}
-                  className="btn-secondary-quiet px-4 py-2 text-[0.82rem]"
-                >
-                  Open mail app
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
               </div>
+              <div className="text-[0.78rem] text-[#5A5368] space-y-0.5">
+                <div>
+                  To: <span className="text-[#120F1A] font-medium break-all">{emailDraft.to}</span>
+                </div>
+                <div>
+                  Subject: <span className="text-[#120F1A] font-medium">{emailDraft.subject}</span>
+                </div>
+              </div>
+
+              {record.status === 'verified' ? (
+                <button
+                  type="button"
+                  onClick={handleQuickSendEmail}
+                  className="btn-primary-violet w-full py-2.5 text-[0.86rem]"
+                >
+                  <Mail className="w-4 h-4" />
+                  Send Confirmation Email
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleQuickSendEmail}
+                  className="btn-secondary-quiet w-full py-2.5 text-[0.84rem]"
+                >
+                  <Mail className="w-4 h-4" />
+                  {record.status === 'rejected' ? 'Send Verification Issue Email' : 'Send Pending Notice'}
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              {copiedEmail && (
+                <div className="rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] px-3 py-2 text-[0.76rem] text-[#067647] font-medium flex items-start gap-2">
+                  <Check className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{copiedEmail}</span>
+                </div>
+              )}
+
+              {!copiedEmail && (
+                <p className="text-[0.72rem] text-[#686178] leading-snug">
+                  One click copies the full rich-formatted email (bold headings &amp; clickable links) and opens Gmail with recipient and subject pre-filled. Press <strong>Ctrl+V</strong>, review, and click Send.
+                </p>
+              )}
+
+              {showEmailPreview && (
+                <div
+                  className="rounded-xl border border-[#120F1A]/12 bg-[#FAF9FC] p-4 max-h-80 overflow-y-auto text-[0.8rem]"
+                  dangerouslySetInnerHTML={{ __html: emailDraft.htmlBody }}
+                />
+              )}
             </section>
           </div>
 

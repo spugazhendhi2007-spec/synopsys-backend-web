@@ -26,6 +26,7 @@ import {
   getAdminSession,
   signInAdmin,
   signOutAdmin,
+  enterLocalPreviewMode,
   fetchAdminDashboard,
   updateRegistrationStatus,
   updateAccommodationRecord,
@@ -336,10 +337,10 @@ export function AdminPage() {
               </div>
 
               {!isSupabaseConfigured && (
-                <div className="mb-5 rounded-2xl border border-[#5A2982]/22 bg-[#F6F1FC] p-3.5 text-[0.82rem] leading-relaxed text-[#361751] flex items-start gap-2.5">
-                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#5A2982]" />
+                <div className="mb-5 rounded-2xl border border-[#F7D794] bg-[#FEF6E7] p-3.5 text-[0.82rem] leading-relaxed text-[#7A4800] flex items-start gap-2.5">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-[#9A5B00]" />
                   <span>
-                    <strong>Preview mode:</strong> Supabase env vars are not set yet. Sign in with any email to inspect sample registrations, receipts, Excel export, and the 3-second delete dialog.
+                    <strong>Live auth not connected:</strong> Add <span className="font-mono-code">VITE_SUPABASE_URL</span> and <span className="font-mono-code">VITE_SUPABASE_ANON_KEY</span> (or <span className="font-mono-code">VITE_SUPABASE_PUBLISHABLE_KEY</span>) to enable real password login.
                   </span>
                 </div>
               )}
@@ -352,29 +353,27 @@ export function AdminPage() {
                   <input
                     id="admin-email"
                     type="email"
-                    required={isSupabaseConfigured}
+                    required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="supervisor@siet.ac.in"
                     className="field-input"
                   />
                 </div>
-                {isSupabaseConfigured && (
-                  <div>
-                    <label htmlFor="admin-pass" className="block text-[0.82rem] font-medium text-[#2E293B] mb-1.5">
-                      Password
-                    </label>
-                    <input
-                      id="admin-pass"
-                      type="password"
-                      required
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="Enter password"
-                      className="field-input"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label htmlFor="admin-pass" className="block text-[0.82rem] font-medium text-[#2E293B] mb-1.5">
+                    Password
+                  </label>
+                  <input
+                    id="admin-pass"
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter password"
+                    className="field-input"
+                  />
+                </div>
 
                 {loginError && (
                   <p className="text-[0.82rem] text-[#B42318] font-medium">{loginError}</p>
@@ -393,11 +392,23 @@ export function AdminPage() {
                   ) : (
                     <>
                       <ShieldCheck className="w-4 h-4" />
-                      {isSupabaseConfigured ? 'Sign in to portal' : 'Enter preview portal'}
+                      Sign in to portal
                     </>
                   )}
                 </button>
               </form>
+
+              {!isSupabaseConfigured && (
+                <div className="mt-4 pt-4 border-t border-[#120F1A]/10 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setSession(enterLocalPreviewMode())}
+                    className="btn-secondary-quiet w-full py-2.5 text-[0.84rem]"
+                  >
+                    Open Local Preview (Sample Data Only)
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
