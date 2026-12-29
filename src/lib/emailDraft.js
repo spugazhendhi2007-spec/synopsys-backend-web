@@ -16,13 +16,34 @@ function clean(value) {
   return s;
 }
 
+function detailRowsHtml(rows, accentColor = '#120F1A') {
+  return rows
+    .map(
+      ([label, value], i) => `
+        <tr>
+          <td style="padding:7px 12px 7px 0;font-size:13px;color:#5A5368;vertical-align:top;width:36%;${
+            i > 0 ? 'border-top:1px solid #ECE8F3;' : ''
+          }">${esc(label)}</td>
+          <td style="padding:7px 0;font-size:13px;font-weight:700;color:${
+            label === 'Payment Status'
+              ? '#067647'
+              : label === 'Registration ID'
+              ? '#5A2982'
+              : accentColor
+          };vertical-align:top;${i > 0 ? 'border-top:1px solid #ECE8F3;' : ''}">${esc(value)}</td>
+        </tr>`
+    )
+    .join('');
+}
+
 /**
- * Generates an official, personalized communication draft for manual sending via Gmail.
+ * Generates a themed, Gmail-paste-safe rich HTML confirmation email (and plain-text fallback).
  * - Never generates a payment-confirmed email for unverified (`pending` / `rejected`) participants.
  * - Never exposes raw {{PLACEHOLDER}} variables.
- * - Conditionally omits empty / unconfirmed details (WhatsApp group link, TBD hall, etc.).
- * - Conditionally includes separate accommodation details ONLY when requested.
- * - Produces genuine rich HTML (`<strong>`, `<h3>`, spacing, clickable `<a>` links) for clipboard copy.
+ * - Uses inline table styles only (no <style> blocks or flex/grid) so Gmail preserves colors,
+ *   cards, bold headings, borders, spacing, and clickable hyperlinks on Ctrl+V paste.
+ * - Strictly instructs verified participants that all further updates are shared ONLY in the
+ *   official WhatsApp group.
  */
 export function buildOfficialEmailDraft(record) {
   const isVerified = record.status === 'verified';
@@ -39,9 +60,7 @@ export function buildOfficialEmailDraft(record) {
   const eventDate = clean(WORKSHOP.event.datesDisplay);
   const eventTime = clean(WORKSHOP.event.timeRange);
   const eventDuration = clean(WORKSHOP.event.durationLabel);
-  const eventVenue = WORKSHOP.event.venueName
-    ? WORKSHOP.event.venueName.replace(/\s*\(Hall TBD\)\s*/i, '').trim()
-    : '';
+  const eventVenue = clean(WORKSHOP.event.venueName);
   const websiteUrl = clean(WORKSHOP.event.websiteUrl);
   const whatsappUrl = clean(WORKSHOP.event.whatsappGroupUrl);
   const instagramUrl = INSTITUTION.social.instagramUrl;
@@ -57,30 +76,33 @@ export function buildOfficialEmailDraft(record) {
   const accomText = record.needAccommodation
     ? [
         '',
-        '🏠 Accommodation Request (Separate from Workshop Fee)',
+        'ACCOMMODATION REQUEST (SEPARATE FROM WORKSHOP FEE)',
         `Check-in: ${formatDateTimeIST(record.accommodationCheckIn)}`,
         `Check-out: ${formatDateTimeIST(record.accommodationCheckOut)}`,
-        `Estimated Stay Fee: ${formatINR(record.accommodationEstimatedInr)} (${record.accommodationPeriods} × 24h period(s))`,
+        `Indicative Stay Fee: ${formatINR(record.accommodationEstimatedInr)} (${record.accommodationPeriods} × 24h period(s))`,
         'Note: Accommodation is NOT confirmed yet and is billed separately. Our volunteers will contact you regarding availability and payment.',
       ].join('\n')
     : '';
 
   const accomHtml = record.needAccommodation
     ? `
-<div style="margin:18px 0;padding:14px 16px;background:#F6F1FC;border-left:3px solid #5A2982;border-radius:6px;">
-  <h3 style="margin:0 0 8px 0;font-size:15px;font-weight:700;color:#3A1959;">🏠 Accommodation Request (Separate from Workshop Fee)</h3>
-  <p style="margin:0 0 4px 0;"><strong>Check-in:</strong> ${esc(formatDateTimeIST(record.accommodationCheckIn))}</p>
-  <p style="margin:0 0 4px 0;"><strong>Check-out:</strong> ${esc(formatDateTimeIST(record.accommodationCheckOut))}</p>
-  <p style="margin:0 0 8px 0;"><strong>Indicative Stay Fee:</strong> ${esc(formatINR(record.accommodationEstimatedInr))} (${esc(record.accommodationPeriods)} × 24h period(s))</p>
-  <p style="margin:0;color:#393446;">Accommodation is <strong>not confirmed yet</strong> and is charged separately. Our accommodation volunteers will contact you shortly with confirmation and payment details.</p>
-</div>`
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:18px 0;background-color:#F6F1FC;border:1px solid #DECFF2;border-left:4px solid #5A2982;border-radius:10px;">
+        <tr>
+          <td style="padding:14px 16px;">
+            <p style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#4B1F70;letter-spacing:0.01em;">&#127968; Accommodation Request (Separate · Pay Later)</p>
+            <p style="margin:0 0 4px 0;font-size:13px;color:#2E293B;"><strong>Check-in:</strong> ${esc(formatDateTimeIST(record.accommodationCheckIn))}</p>
+            <p style="margin:0 0 4px 0;font-size:13px;color:#2E293B;"><strong>Check-out:</strong> ${esc(formatDateTimeIST(record.accommodationCheckOut))}</p>
+            <p style="margin:0 0 8px 0;font-size:13px;color:#2E293B;"><strong>Indicative Stay Fee:</strong> ${esc(formatINR(record.accommodationEstimatedInr))} (${esc(record.accommodationPeriods)} × 24h period(s))</p>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#4A206D;">Accommodation is <strong>not confirmed yet</strong> and is charged separately from the workshop fee. Our accommodation volunteers will contact you shortly.</p>
+          </td>
+        </tr>
+      </table>`
     : '';
 
   let plainBody;
   let htmlBody;
 
   if (isVerified) {
-    // Build conditional Registration Details rows
     const regRows = [
       ['Registration ID', regId],
       ['Participant Name', participantName],
@@ -90,7 +112,6 @@ export function buildOfficialEmailDraft(record) {
       ['Payment Status', 'Successfully Verified'],
     ].filter(([, val]) => Boolean(String(val || '').trim()));
 
-    // Build conditional Workshop Details rows (omit unconfirmed/empty values)
     const eventRows = [
       ['Date', eventDate],
       ['Time', eventTime],
@@ -98,21 +119,33 @@ export function buildOfficialEmailDraft(record) {
       ['Venue', eventVenue],
     ].filter(([, val]) => Boolean(val));
 
-    // Conditional Official WhatsApp Group section (omitted if no URL is configured)
     const whatsappText = whatsappUrl
       ? [
           '',
-          '📲 Join the Official WhatsApp Group',
-          'Please join the official WhatsApp group to receive important announcements, reporting instructions, workshop schedules and technical requirements.',
+          'MANDATORY: JOIN THE OFFICIAL WHATSAPP GROUP',
+          'All further instructions — including reporting updates, schedule changes, lab requirements, and workshop announcements — will be shared ONLY in this official WhatsApp group. Every confirmed participant must join.',
           `Join here: ${whatsappUrl}`,
         ].join('\n')
       : '';
 
     const whatsappHtml = whatsappUrl
       ? `
-<h3 style="margin:20px 0 8px 0;font-size:15px;font-weight:700;color:#120F1A;">📲 Join the Official WhatsApp Group</h3>
-<p style="margin:0 0 6px 0;">Please join the official WhatsApp group to receive important announcements, reporting instructions, workshop schedules and technical requirements.</p>
-<p style="margin:0 0 12px 0;"><strong>Join here:</strong> <a href="${esc(whatsappUrl)}" style="color:#5A2982;text-decoration:underline;">${esc(whatsappUrl)}</a></p>`
+      <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:20px 0;background-color:#ECFDF3;border:1px solid #ABEFC6;border-left:4px solid #067647;border-radius:10px;">
+        <tr>
+          <td style="padding:16px 18px;">
+            <p style="margin:0 0 6px 0;font-size:14px;font-weight:700;color:#065F3B;">&#128242; Mandatory: Join the Official WhatsApp Group</p>
+            <p style="margin:0 0 12px 0;font-size:13px;line-height:1.55;color:#14432F;"><strong>Important:</strong> All further instructions — including reporting instructions, workshop schedules, lab setup guidelines, and announcements — will be shared <strong>only in this official WhatsApp group</strong>. Please join immediately.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px 0;">
+              <tr>
+                <td style="background-color:#067647;border-radius:999px;">
+                  <a href="${esc(whatsappUrl)}" style="display:inline-block;padding:10px 20px;font-size:13px;font-weight:700;color:#FFFFFF;text-decoration:none;">Join Official WhatsApp Group &rarr;</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0;font-size:12px;color:#1B5E42;word-break:break-all;">Direct link: <a href="${esc(whatsappUrl)}" style="color:#067647;font-weight:700;text-decoration:underline;">${esc(whatsappUrl)}</a></p>
+          </td>
+        </tr>
+      </table>`
       : '';
 
     const resourceTextRows = [
@@ -121,49 +154,36 @@ export function buildOfficialEmailDraft(record) {
       `LinkedIn: ${linkedinUrl}`,
     ].filter(Boolean);
 
-    const resourceHtmlRows = [
-      websiteUrl
-        ? `<p style="margin:0 0 4px 0;"><strong>Event Website:</strong> <a href="${esc(websiteUrl)}" style="color:#5A2982;text-decoration:underline;">${esc(websiteUrl)}</a></p>`
-        : '',
-      `<p style="margin:0 0 4px 0;"><strong>Instagram:</strong> <a href="${esc(instagramUrl)}" style="color:#5A2982;text-decoration:underline;">${esc(instagramUrl)}</a></p>`,
-      `<p style="margin:0 0 4px 0;"><strong>LinkedIn:</strong> <a href="${esc(linkedinUrl)}" style="color:#5A2982;text-decoration:underline;">${esc(linkedinUrl)}</a></p>`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
     plainBody = [
       `Dear ${participantName},`,
       '',
       'Warm greetings from the Department of Electronics Engineering – VLSI Design & Technology, Sri Shakthi Institute of Engineering and Technology, Coimbatore.',
       '',
-      `We are delighted to welcome you to ${workshopName}.`,
+      `We are delighted to confirm your seat for ${workshopName} (dc_shell & icc2_shell). Your payment has been successfully verified.`,
       '',
-      'Your registration and payment have been successfully verified, and your participation is officially confirmed.',
-      '',
-      '✅ Registration Details',
+      'REGISTRATION DETAILS',
       ...regRows.map(([k, v]) => `${k}: ${v}`),
       ...(eventRows.length
-        ? ['', '📅 Workshop Details', ...eventRows.map(([k, v]) => `${k}: ${v}`)]
+        ? ['', 'DATE & VENUE', ...eventRows.map(([k, v]) => `${k}: ${v}`)]
         : []),
       accomText,
       whatsappText,
       '',
-      '💻 Important Instructions',
+      'IMPORTANT INSTRUCTIONS',
       '- Carry your valid institutional ID card or approved identification.',
-      '- Bring the necessary equipment and materials specified by the organizers.',
-      '- Adhere to the reporting timings and workshop guidelines.',
-      '- Keep your registration ID available for onsite verification.',
+      '- Keep your Registration ID available for onsite check-in.',
+      '- Follow the reporting timings and further guidelines shared in the official WhatsApp group.',
       '',
-      '🌐 Official Resources',
+      'OFFICIAL RESOURCES',
       ...resourceTextRows,
       '',
-      'We look forward to welcoming you and providing an enriching technical learning experience.',
+      'We look forward to welcoming you to the VLSI Research Lab!',
       '',
       'Warm regards,',
       `${workshopName} Organizing Team`,
       'Department of EE – VLSI Design & Technology',
       'Sri Shakthi Institute of Engineering and Technology, Coimbatore',
-      'VLSI Research Lab',
+      'VLSI Research Lab, 1st Floor, Tech Park',
       labEmail,
     ]
       .filter((line) => line !== undefined)
@@ -172,44 +192,93 @@ export function buildOfficialEmailDraft(record) {
       .trim();
 
     htmlBody = `
-<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#14121B;">
-  <p style="margin:0 0 12px 0;">Dear <strong>${esc(participantName)}</strong>,</p>
-  <p style="margin:0 0 12px 0;">Warm greetings from the <strong>Department of Electronics Engineering – VLSI Design &amp; Technology, Sri Shakthi Institute of Engineering and Technology, Coimbatore.</strong></p>
-  <p style="margin:0 0 12px 0;">We are delighted to welcome you to <strong>${esc(workshopName)}</strong>.</p>
-  <p style="margin:0 0 16px 0;">Your registration and payment have been successfully verified, and your participation is officially confirmed.</p>
+<div style="margin:0;padding:12px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#14121B;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E4DCEF;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#14121B;">
+    <tr>
+      <td style="padding:24px 26px;background-color:#26113D;background-image:linear-gradient(135deg,#1A0C2A 0%,#5A2982 100%);color:#FFFFFF;">
+        <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#DEC6FA;">SIET &middot; EE (VDT) &middot; COIMBATORE</p>
+        <p style="margin:0 0 4px 0;font-size:22px;font-weight:700;line-height:1.2;color:#FFFFFF;">${esc(workshopName)}</p>
+        <p style="margin:0;font-size:13px;color:#E9DAF9;">Hands-on <strong>dc_shell</strong> &amp; <strong>icc2_shell</strong> &middot; ${esc(eventDate)}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 26px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px 0;">
+          <tr>
+            <td style="padding:5px 12px;background-color:#ECFDF3;border:1px solid #ABEFC6;border-radius:999px;font-size:12px;font-weight:700;color:#067647;">&#10003; Registration &amp; Payment Confirmed</td>
+          </tr>
+        </table>
 
-  <h3 style="margin:20px 0 8px 0;font-size:15px;font-weight:700;color:#120F1A;">✅ Registration Details</h3>
-  ${regRows.map(([k, v]) => `<p style="margin:0 0 4px 0;"><strong>${esc(k)}:</strong> ${esc(v)}</p>`).join('\n  ')}
+        <p style="margin:0 0 12px 0;font-size:14px;color:#14121B;">Dear <strong>${esc(participantName)}</strong>,</p>
+        <p style="margin:0 0 12px 0;font-size:14px;color:#2E293B;">Warm greetings from the <strong>Department of Electronics Engineering &ndash; VLSI Design &amp; Technology, Sri Shakthi Institute of Engineering and Technology, Coimbatore.</strong></p>
+        <p style="margin:0 0 18px 0;font-size:14px;color:#2E293B;">Your registration and payment for <strong>${esc(workshopName)}</strong> have been <strong>successfully verified</strong>, and your seat is officially confirmed.</p>
 
-  ${
-    eventRows.length
-      ? `<h3 style="margin:20px 0 8px 0;font-size:15px;font-weight:700;color:#120F1A;">📅 Workshop Details</h3>\n  ${eventRows
-          .map(([k, v]) => `<p style="margin:0 0 4px 0;"><strong>${esc(k)}:</strong> ${esc(v)}</p>`)
-          .join('\n  ')}`
-      : ''
-  }
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px 0;background-color:#FAF9FC;border:1px solid #E6E1F0;border-radius:10px;">
+          <tr>
+            <td style="padding:14px 16px;">
+              <p style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#5A2982;letter-spacing:0.02em;">&#9989; Registration Details</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+                ${detailRowsHtml(regRows)}
+              </table>
+            </td>
+          </tr>
+        </table>
 
-  ${accomHtml}
-  ${whatsappHtml}
+        ${
+          eventRows.length
+            ? `
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px 0;background-color:#F6F1FC;border:1px solid #DECFF2;border-left:4px solid #5A2982;border-radius:10px;">
+          <tr>
+            <td style="padding:14px 16px;">
+              <p style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#4B1F70;letter-spacing:0.02em;">&#128197; Date &amp; Venue</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+                ${detailRowsHtml(eventRows, '#1E1130')}
+              </table>
+            </td>
+          </tr>
+        </table>`
+            : ''
+        }
 
-  <h3 style="margin:20px 0 8px 0;font-size:15px;font-weight:700;color:#120F1A;">💻 Important Instructions</h3>
-  <ul style="margin:0 0 14px 0;padding-left:20px;">
-    <li style="margin:0 0 4px 0;">Carry your valid institutional ID card or approved identification.</li>
-    <li style="margin:0 0 4px 0;">Bring the necessary equipment and materials specified by the organizers.</li>
-    <li style="margin:0 0 4px 0;">Adhere to the reporting timings and workshop guidelines.</li>
-    <li style="margin:0 0 4px 0;">Keep your registration ID available for onsite verification.</li>
-  </ul>
+        ${accomHtml}
+        ${whatsappHtml}
 
-  <h3 style="margin:20px 0 8px 0;font-size:15px;font-weight:700;color:#120F1A;">🌐 Official Resources</h3>
-  ${resourceHtmlRows}
+        <p style="margin:20px 0 8px 0;font-size:14px;font-weight:700;color:#120F1A;">&#128187; Important Instructions</p>
+        <ul style="margin:0 0 18px 0;padding-left:20px;font-size:13px;color:#2E293B;line-height:1.6;">
+          <li style="margin:0 0 4px 0;">Carry your valid institutional ID card or approved identification.</li>
+          <li style="margin:0 0 4px 0;">Keep your Registration ID (<strong>${esc(regId)}</strong>) ready for onsite check-in.</li>
+          <li style="margin:0 0 4px 0;">Follow the reporting timings and further guidelines shared in the official WhatsApp group.</li>
+        </ul>
 
-  <p style="margin:18px 0 12px 0;">We look forward to welcoming you and providing an enriching technical learning experience.</p>
-  <p style="margin:0 0 4px 0;">Warm regards,</p>
-  <p style="margin:0 0 2px 0;"><strong>${esc(workshopName)} Organizing Team</strong></p>
-  <p style="margin:0 0 2px 0;">Department of EE – VLSI Design &amp; Technology</p>
-  <p style="margin:0 0 2px 0;">Sri Shakthi Institute of Engineering and Technology, Coimbatore</p>
-  <p style="margin:0 0 2px 0;">VLSI Research Lab</p>
-  <p style="margin:0;"><a href="mailto:${esc(labEmail)}" style="color:#5A2982;text-decoration:underline;">${esc(labEmail)}</a></p>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 18px 0;background-color:#FAF9FC;border:1px solid #ECE8F3;border-radius:10px;">
+          <tr>
+            <td style="padding:12px 16px;font-size:13px;color:#2E293B;">
+              <p style="margin:0 0 6px 0;font-weight:700;color:#120F1A;">&#127760; Official Resources</p>
+              ${
+                websiteUrl
+                  ? `<p style="margin:0 0 4px 0;"><strong>Event Website:</strong> <a href="${esc(websiteUrl)}" style="color:#5A2982;text-decoration:underline;">${esc(websiteUrl)}</a></p>`
+                  : ''
+              }
+              <p style="margin:0 0 4px 0;"><strong>Instagram:</strong> <a href="${esc(instagramUrl)}" style="color:#5A2982;text-decoration:underline;">@_beyond_silicon</a></p>
+              <p style="margin:0;"><strong>LinkedIn:</strong> <a href="${esc(linkedinUrl)}" style="color:#5A2982;text-decoration:underline;">SIET EE (VLSI Design &amp; Technology)</a></p>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:0 0 14px 0;font-size:14px;color:#2E293B;">We look forward to welcoming you to the <strong>VLSI Research Lab</strong> for two focused days of hands-on ASIC backend learning.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 26px;background-color:#F7F5FA;border-top:1px solid #EAE4F3;font-size:12px;line-height:1.55;color:#484256;">
+        <p style="margin:0 0 2px 0;">Warm regards,</p>
+        <p style="margin:0 0 2px 0;font-size:13px;font-weight:700;color:#1E1130;">${esc(workshopName)} Organizing Team</p>
+        <p style="margin:0 0 2px 0;">Department of EE &ndash; VLSI Design &amp; Technology</p>
+        <p style="margin:0 0 2px 0;">Sri Shakthi Institute of Engineering and Technology, Coimbatore</p>
+        <p style="margin:0 0 2px 0;">VLSI Research Lab, 1st Floor, Tech Park</p>
+        <p style="margin:0;"><a href="mailto:${esc(labEmail)}" style="color:#5A2982;font-weight:700;text-decoration:underline;">${esc(labEmail)}</a></p>
+      </td>
+    </tr>
+  </table>
 </div>`.trim();
   } else if (isRejected) {
     const reason = (record.rejectionReason || 'Verification issue — please reply to the organizing team.').trim();
@@ -234,7 +303,7 @@ export function buildOfficialEmailDraft(record) {
   <p style="margin:0 0 12px 0;">We could not verify your payment submission for <strong>${esc(workshopName)}</strong> (<strong>${esc(regId)}</strong>, UTR: <code>${esc(record.upiUtr)}</code>).</p>
   <p style="margin:0 0 12px 0;"><strong>Reason:</strong> ${esc(reason)}</p>
   <p style="margin:0 0 14px 0;">Please reply to this email with your corrected UPI reference or proof before making any second payment.</p>
-  <p style="margin:0;">Warm regards,<br/><strong>${esc(workshopName)} Organizing Team</strong><br/>Department of EE – VLSI Design &amp; Technology<br/>Sri Shakthi Institute of Engineering and Technology, Coimbatore<br/><a href="mailto:${esc(labEmail)}" style="color:#5A2982;text-decoration:underline;">${esc(labEmail)}</a></p>
+  <p style="margin:0;">Warm regards,<br/><strong>${esc(workshopName)} Organizing Team</strong><br/>Department of EE &ndash; VLSI Design &amp; Technology<br/>Sri Shakthi Institute of Engineering and Technology, Coimbatore<br/><a href="mailto:${esc(labEmail)}" style="color:#5A2982;text-decoration:underline;">${esc(labEmail)}</a></p>
 </div>`.trim();
   } else {
     plainBody = [
@@ -263,11 +332,10 @@ export function buildOfficialEmailDraft(record) {
   <p style="margin:0 0 12px 0;"><strong>Status:</strong> Payment verification pending (${esc(feeFormatted)}).</p>
   ${accomHtml}
   <p style="margin:12px 0 14px 0;">You will receive a confirmation email once our organizing team verifies your payment against bank records.</p>
-  <p style="margin:0;">Warm regards,<br/><strong>${esc(workshopName)} Organizing Team</strong><br/>Department of EE – VLSI Design &amp; Technology<br/>Sri Shakthi Institute of Engineering and Technology, Coimbatore<br/><a href="mailto:${esc(labEmail)}" style="color:#5A2982;text-decoration:underline;">${esc(labEmail)}</a></p>
+  <p style="margin:0;">Warm regards,<br/><strong>${esc(workshopName)} Organizing Team</strong><br/>Department of EE &ndash; VLSI Design &amp; Technology<br/>Sri Shakthi Institute of Engineering and Technology, Coimbatore<br/><a href="mailto:${esc(labEmail)}" style="color:#5A2982;text-decoration:underline;">${esc(labEmail)}</a></p>
 </div>`.trim();
   }
 
-  // Gmail Compose URL (pre-fills exact recipient & subject; rich HTML is copied to clipboard for 1-paste bold formatting)
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     record.email
   )}&su=${encodeURIComponent(subject)}`;
@@ -289,10 +357,9 @@ export function buildOfficialEmailDraft(record) {
 
 /**
  * Copies genuine rich HTML (`text/html`) alongside plain text (`text/plain`) so pasting
- * into Gmail preserves all bold headings, spacing, bullets, and clickable hyperlinks.
+ * into Gmail preserves colors, card borders, bold headings, spacing, and clickable hyperlinks.
  */
 export async function copyRichEmail(draft) {
-  // Primary path: ClipboardItem API (supported in Chrome, Edge, Safari)
   try {
     if (window.ClipboardItem && navigator.clipboard?.write) {
       const htmlBlob = new Blob([draft.htmlBody], { type: 'text/html' });
@@ -309,7 +376,6 @@ export async function copyRichEmail(draft) {
     // Fall through to execCommand rich-HTML copy fallback
   }
 
-  // Secondary rich-HTML fallback via hidden contentEditable container
   try {
     const host = document.createElement('div');
     host.contentEditable = 'true';

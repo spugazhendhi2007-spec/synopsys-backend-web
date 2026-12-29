@@ -650,7 +650,7 @@ export function HomePage({ onScrollProgress }) {
                   Sri Shakthi Tech Park
                 </div>
                 <div className="text-white/82 text-[0.86rem] sm:text-[0.94rem] mt-0.5">
-                  {WORKSHOP.event.venueName}
+                  {WORKSHOP.event.venueShort || WORKSHOP.event.venueName}
                 </div>
               </div>
             </div>

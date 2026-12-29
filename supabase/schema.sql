@@ -249,8 +249,9 @@ begin
     'opensAt', s.opens_at,
     'closesAt', s.closes_at,
     'seatCapacity', s.seat_capacity,
-    'occupiedSeats', occupied,
-    'availableSeats', greatest(0, s.seat_capacity - occupied),
+    'almostFull', (effective_state = 'open' and ((occupied::numeric / greatest(s.seat_capacity, 1)::numeric) >= (25.0 / 30.0) or (s.seat_capacity - occupied) <= 5)),
+    'occupiedSeats', case when ((occupied::numeric / greatest(s.seat_capacity, 1)::numeric) >= (25.0 / 30.0) or (s.seat_capacity - occupied) <= 5) then occupied else null end,
+    'availableSeats', case when ((occupied::numeric / greatest(s.seat_capacity, 1)::numeric) >= (25.0 / 30.0) or (s.seat_capacity - occupied) <= 5) then greatest(0, s.seat_capacity - occupied) else null end,
     'eventFeeInr', s.event_fee_inr,
     'accommodationEnabled', s.accommodation_enabled,
     'accommodationRatePer24h', s.accommodation_rate_per_24h
@@ -405,7 +406,7 @@ begin
     raise exception 'Registration record not found.';
   end if;
 
-  v_token := encode(gen_random_bytes(24), 'hex');
+  v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
   insert into public.delete_tokens (token, registration_id, issued_by, issued_at)
   values (v_token, p_registration_id, auth.uid(), v_issued);
 

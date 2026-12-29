@@ -320,6 +320,25 @@ export function RegisterPage() {
   }
 
   const isClosed = eventStatus && eventStatus.effectiveState !== 'open';
+  const showSeatUrgency = (() => {
+    if (!eventStatus || isClosed) return false;
+    const cap = Number(eventStatus.seatCapacity || 0);
+    if (cap <= 0) return false;
+    const occ =
+      eventStatus.occupiedSeats != null
+        ? Number(eventStatus.occupiedSeats)
+        : eventStatus.availableSeats != null
+        ? cap - Number(eventStatus.availableSeats)
+        : null;
+    if (occ === null) return Boolean(eventStatus.almostFull);
+    return occ / cap >= 25 / 30 || cap - occ <= 5;
+  })();
+  const filledCount =
+    eventStatus?.occupiedSeats != null
+      ? Number(eventStatus.occupiedSeats)
+      : eventStatus?.availableSeats != null && eventStatus?.seatCapacity != null
+      ? Number(eventStatus.seatCapacity) - Number(eventStatus.availableSeats)
+      : null;
 
   return (
     <main ref={pageRef} className="min-h-screen overflow-x-clip pt-24 sm:pt-28 pb-24 bg-[#F7F6FA]">
@@ -362,7 +381,9 @@ export function RegisterPage() {
                   : eventStatus.effectiveState === 'closed_deadline'
                   ? 'The registration deadline has passed.'
                   : eventStatus.closedReason || 'Registrations are currently closed by the organizers.'
-                : `Registrations open · ${eventStatus.availableSeats} of ${eventStatus.seatCapacity} seats available`}
+                : showSeatUrgency && filledCount !== null
+                ? `Filling fast · ${filledCount} filled out of ${eventStatus.seatCapacity}`
+                : 'Registrations open'}
             </span>
             {!isSupabaseConfigured && (
               <span className="text-[0.76rem] font-medium px-2.5 py-0.5 rounded-full bg-[#F2ECF8] text-[#5A2982]">

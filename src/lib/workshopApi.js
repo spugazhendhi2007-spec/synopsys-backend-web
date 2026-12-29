@@ -107,6 +107,11 @@ function computePublicStatus(settings, registrations) {
   else if (now > closes) effectiveState = 'closed_deadline';
   else if (occupied >= settings.seatCapacity) effectiveState = 'full';
 
+  const almostFull =
+    effectiveState === 'open' &&
+    (occupied / Math.max(settings.seatCapacity, 1) >= 25 / 30 ||
+      Math.max(0, settings.seatCapacity - occupied) <= 5);
+
   return {
     eventName: settings.eventName,
     isOpen: settings.isOpen,
@@ -115,8 +120,9 @@ function computePublicStatus(settings, registrations) {
     opensAt: settings.opensAt,
     closesAt: settings.closesAt,
     seatCapacity: settings.seatCapacity,
-    occupiedSeats: occupied,
-    availableSeats: Math.max(0, settings.seatCapacity - occupied),
+    almostFull,
+    occupiedSeats: almostFull ? occupied : null,
+    availableSeats: almostFull ? Math.max(0, settings.seatCapacity - occupied) : null,
     eventFeeInr: settings.eventFeeInr,
     accommodationEnabled: settings.accommodationEnabled,
     accommodationRatePer24h: settings.accommodationRatePer24h,
