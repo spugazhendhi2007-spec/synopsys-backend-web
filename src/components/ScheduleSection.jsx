@@ -179,11 +179,11 @@ export function ScheduleSection() {
           <div className="text-[0.9rem] font-medium text-[#5A2982]">{current.date}</div>
         </div>
 
-        {/* Session rows with scrubbed vertical trace */}
+        {/* Session rows with z-indexed scroll-scrubbed vertical trace (never overshadowed by row hover) */}
         <div ref={listRef} className="relative rounded-b-[26px] bg-white border-x border-b border-[#120F1A]/10 overflow-hidden">
           <div
             aria-hidden="true"
-            className="hidden sm:block absolute left-6 top-6 bottom-6 w-[2px] bg-[#120F1A]/8"
+            className="hidden sm:block absolute z-20 pointer-events-none left-6 top-6 bottom-6 w-[2px] bg-[#120F1A]/10"
           >
             <div
               ref={traceRef}
@@ -197,7 +197,7 @@ export function ScheduleSection() {
               return (
                 <div
                   key={`${dayKey}-${session.time}`}
-                  className="schedule-row group grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 px-6 sm:pl-14 sm:pr-8 py-5 sm:py-6 items-baseline hover:bg-[#FAF7FD] transition-colors"
+                  className="schedule-row group relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 px-6 sm:pl-14 sm:pr-8 py-5 sm:py-6 items-baseline hover:bg-[#5A2982]/[0.035] transition-colors"
                 >
                   <div className="sm:col-span-3 font-mono-code text-[0.86rem] text-[#5A2982] font-semibold">
                     {session.time}

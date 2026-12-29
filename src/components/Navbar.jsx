@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ArrowUpRight, ArrowLeft } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { InstagramIcon, LinkedInIcon } from './SocialIcons';
 import { WORKSHOP } from '../data/workshop';
+import { INSTITUTION } from '../data/institution';
 
 const NAV_LINKS = [
   { label: 'Overview', href: '#about', id: 'about' },
@@ -371,7 +373,7 @@ export function Navbar({ scrollProgress = 0 }) {
           </div>
         </nav>
 
-        {/* Mobile separate floating Apple crystal-glass pills — NO outer box, smooth staggered unfold */}
+        {/* Mobile separate floating magnifying crystal-glass pills — NO outer box, staggered unfold + social pills */}
         {!isSubPage && menuOpen && (
           <div
             ref={popoverRef}
@@ -392,15 +394,15 @@ export function Navbar({ scrollProgress = 0 }) {
                   data-refract
                   data-chromatic="false"
                   data-blur="0"
-                  data-saturate="150"
-                  data-bezel="10"
-                  data-scale="10"
-                  style={{ animationDelay: `${idx * 45}ms` }}
+                  data-saturate="155"
+                  data-bezel="14"
+                  data-scale="20"
+                  style={{ animationDelay: `${idx * 42}ms` }}
                   className={`pointer-events-auto lg-float-pill-enter min-w-[148px] px-5 py-2.5 text-[0.95rem] rounded-full press-tactile flex items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     overDark
                       ? isSelected
                         ? 'lg-chip-clear-dark is-active text-white font-semibold focus-visible:outline-white'
-                        : 'lg-chip-clear-dark text-white/95 font-medium focus-visible:outline-white'
+                        : 'lg-chip-clear-dark text-white font-medium focus-visible:outline-white'
                       : isSelected
                       ? 'lg-chip-clear is-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
                       : 'lg-chip-clear text-[#120F1A] font-medium focus-visible:outline-[#5A2982]'
@@ -416,6 +418,50 @@ export function Navbar({ scrollProgress = 0 }) {
                 </a>
               );
             })}
+
+            {/* Official Instagram & LinkedIn circular crystal-glass pills */}
+            <div className="flex items-center gap-2 mt-0.5 pointer-events-none">
+              <a
+                href={INSTITUTION.social.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Instagram ${INSTITUTION.social.instagramHandle}`}
+                data-refract
+                data-chromatic="false"
+                data-blur="0"
+                data-saturate="155"
+                data-bezel="12"
+                data-scale="18"
+                style={{ animationDelay: `${NAV_LINKS.length * 42}ms` }}
+                className={`pointer-events-auto lg-float-pill-enter h-11 w-11 rounded-full flex items-center justify-center press-tactile focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  overDark
+                    ? 'lg-chip-clear-dark text-white focus-visible:outline-white'
+                    : 'lg-chip-clear text-[#120F1A] focus-visible:outline-[#5A2982]'
+                }`}
+              >
+                <InstagramIcon className="w-[18px] h-[18px]" />
+              </a>
+              <a
+                href={INSTITUTION.social.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`LinkedIn ${INSTITUTION.social.linkedinLabel}`}
+                data-refract
+                data-chromatic="false"
+                data-blur="0"
+                data-saturate="155"
+                data-bezel="12"
+                data-scale="18"
+                style={{ animationDelay: `${(NAV_LINKS.length + 1) * 42}ms` }}
+                className={`pointer-events-auto lg-float-pill-enter h-11 w-11 rounded-full flex items-center justify-center press-tactile focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  overDark
+                    ? 'lg-chip-clear-dark text-white focus-visible:outline-white'
+                    : 'lg-chip-clear text-[#120F1A] focus-visible:outline-[#5A2982]'
+                }`}
+              >
+                <LinkedInIcon className="w-[18px] h-[18px]" />
+              </a>
+            </div>
           </div>
         )}
       </div>

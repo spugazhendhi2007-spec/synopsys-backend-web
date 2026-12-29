@@ -5,7 +5,7 @@
  *   - No phone numbers or email addresses are rendered visibly in the HTML DOM.
  *   - Values below are Base64-encoded (decoded strictly on user click).
  *   - To update a contact, replace the name and paste `btoa('new-value')` from
- *     browser console — or plain text also works automatically with `openContact()`.
+ *     browser console — or plain text also works automatically with `openContactAction()`.
  */
 
 export function decodeContact(value) {
@@ -60,59 +60,60 @@ export const INSTITUTION = {
     linkedinLabel: 'SIET EE (VLSI Design and Technology)',
     linkedinUrl: 'https://www.linkedin.com/in/siet-ee-vlsi-design-and-technology-6bb30541a/',
   },
-  // Editable Staff / Faculty Coordinators (publicly renders EMAIL ICON ONLY — no visible numbers/emails)
+  // Official SIET · EE-VDT Faculty Coordinators (Blueprint §1.1 — no raw emails/numbers displayed)
   facultyCoordinators: [
     {
-      name: 'Faculty Convener (Edit)',
+      name: 'Dr. P. Dhilipkumar',
       role: 'ASP & HOD · Faculty Convener',
       emailEncoded: 'ZGhpbGlwa3VtYXJlY2VAc2lldC5hYy5pbg==',
+      phoneEncoded: 'KzkxOTYyOTU2MTczMQ==',
     },
     {
-      name: 'Faculty Coordinator 1 (Edit)',
+      name: 'Mrs. T. Renita Pearlin',
       role: 'Assistant Professor · EE-VDT',
       emailEncoded: 'dHJlbml0YWNkY0BzaWV0LmFjLmlu',
     },
     {
-      name: 'Faculty Coordinator 2 (Edit)',
+      name: 'Mrs. P. Prisilla Sophia',
       role: 'Assistant Professor · EE-VDT',
       emailEncoded: 'cHJpc2NpbGxhc29iaGlhZWNlQHNpZXQuYWMuaW4=',
     },
     {
-      name: 'Faculty Coordinator 3 (Edit)',
+      name: 'Mrs. C. Prema',
       role: 'Assistant Professor · EE-VDT',
       emailEncoded: 'cHJlbWFjZWNlQHNpZXQuYWMuaW4=',
     },
     {
-      name: 'Faculty Coordinator 4 (Edit)',
+      name: 'Mrs. R. Vasanthi',
       role: 'Assistant Professor · EE-VDT',
       emailEncoded: 'dmFzYW50aGllY2VAc2lldC5hYy5pbg==',
     },
   ],
-  // Editable Student Coordinators (publicly renders 3 ICON BUTTONS ONLY: Mail, WhatsApp, Call)
+  // Editable Student Coordinators — swap names & encoded details once finalized
   studentCoordinators: [
     {
-      name: 'Student Coordinator 1 (Edit)',
+      name: 'Student Coordinator 1',
       role: 'Student Coordinator',
       emailEncoded: 'ZGFyc2hhbnJhMjR2bEBzcmlzaGFrdGhpLmFjLmlu',
       phoneEncoded: 'KzkxOTc1MTM0MDgzOA==',
       whatsappEncoded: 'OTE5NzUxMzQwODM4',
     },
     {
-      name: 'Student Coordinator 2 (Edit)',
+      name: 'Student Coordinator 2',
       role: 'Student Coordinator',
       emailEncoded: 'c3ViaWtzaGFsMjR2bEBzcmlzaGFrdGhpLmFjLmlu',
       phoneEncoded: 'KzkxOTM0NDcwNTM4Nw==',
       whatsappEncoded: 'OTE5MzQ0NzA1Mzg3',
     },
     {
-      name: 'Student Coordinator 3 (Edit)',
+      name: 'Student Coordinator 3',
       role: 'Student Coordinator',
       emailEncoded: 'dmxzaXJlc2VhY2hsYWJAc2lldC5hYy5pbg==',
       phoneEncoded: 'KzkxOTAyNTk4Mzk5Nw==',
       whatsappEncoded: 'OTE5MDI1OTgzOTk3',
     },
     {
-      name: 'Student Coordinator 4 (Edit)',
+      name: 'Student Coordinator 4',
       role: 'Student Coordinator',
       emailEncoded: 'dmxzaXJlc2VhY2hsYWJAc2lldC5hYy5pbg==',
       phoneEncoded: 'KzkxOTYyOTcyMDUwMw==',

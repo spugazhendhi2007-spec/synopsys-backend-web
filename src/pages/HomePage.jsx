@@ -524,66 +524,7 @@ export function HomePage({ onScrollProgress }) {
       </section>
 
       {/* =================================================================
-          SECTION 9: SPEAKERS & MENTORS
-         ================================================================= */}
-      <section id="speakers" className="reveal-group py-24 sm:py-30 bg-[#F7F6FA]">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="max-w-xl mb-12 sm:mb-14">
-            <h2 className="reveal-item display-lg text-[#120F1A]">
-              Mentors &amp; lab leads
-            </h2>
-            <p className="reveal-item body-lead text-[#484256] mt-3">
-              Placeholder profiles — replace names and drop portraits into{' '}
-              <span className="font-mono-code text-[0.88em]">public/assets/</span> via{' '}
-              <span className="font-mono-code text-[0.88em]">src/data/workshop.js</span>.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {WORKSHOP.speakers.map((speaker) => (
-              <article
-                key={speaker.name}
-                className="reveal-item card-lift rounded-[26px] bg-white border border-[#120F1A]/10 overflow-hidden flex flex-col"
-              >
-                <div className="aspect-[16/10] w-full bg-gradient-to-br from-[#230F35] via-[#3B185A] to-[#5A2982] flex items-center justify-center relative overflow-hidden">
-                  <div aria-hidden="true" className="absolute inset-0 silicon-grid-subtle opacity-70 pointer-events-none" />
-                  {speaker.photoUrl ? (
-                    <img
-                      src={speaker.photoUrl}
-                      alt={speaker.name}
-                      className="relative z-10 w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="relative z-10 flex flex-col items-center text-center">
-                      <div className="font-display h-16 w-16 rounded-2xl bg-white/15 border border-white/30 text-white flex items-center justify-center text-[1.25rem] font-semibold tracking-[-0.02em] shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
-                        {speaker.initials}
-                      </div>
-                      <span className="text-[0.75rem] text-white/80 mt-3 font-medium">
-                        Portrait slot · TBD
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="font-display text-[1.18rem] font-semibold tracking-[-0.02em] text-[#120F1A]">
-                    {speaker.name}
-                  </h3>
-                  <div className="text-[0.9rem] text-[#5A2982] font-medium mt-1">
-                    {speaker.role}
-                  </div>
-                  <div className="text-[0.88rem] text-[#484256] mt-0.5">{speaker.org}</div>
-                  <div className="text-[0.84rem] text-[#686178] mt-auto pt-4 border-t border-[#120F1A]/8">
-                    Focus: {speaker.focus}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =================================================================
-          SECTION 10: ELIGIBILITY, INTERACTIVE FEE PANEL & PERKS
+          SECTION 9: ELIGIBILITY, INTERACTIVE FEE PANEL & PERKS
          ================================================================= */}
       <section id="fees" className="reveal-group py-24 sm:py-32 bg-white border-t border-[#120F1A]/8">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -820,31 +761,49 @@ export function HomePage({ onScrollProgress }) {
       </section>
 
       {/* =================================================================
-          SECTION 14: PRIVACY-PROTECTED COORDINATOR DIRECTORY (Icon-only actions, no scraped numbers/emails)
+          SECTION 13: PRIVACY-PROTECTED COORDINATOR DIRECTORY (Icon-only & quick-call actions)
          ================================================================= */}
       <section id="contact" className="reveal-group py-20 sm:py-24 bg-[#F7F6FA] border-t border-[#120F1A]/8">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             <div>
               <h2 className="reveal-item display-md text-[#120F1A]">
                 Organizing contacts
               </h2>
               <p className="reveal-item text-[0.94rem] text-[#484256] mt-1.5">
-                Tap an icon below to reach the team directly. Raw contact details are hidden from automated scrapers.
+                Tap a quick action below to call or email directly. Raw numbers and addresses stay hidden from bots.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => openContactAction('email', INSTITUTION.emailEncoded)}
-              aria-label="Email EE-VDT Lab Office"
-              className="reveal-item inline-flex items-center gap-2 rounded-full bg-white border border-[#120F1A]/12 px-4 py-2.5 text-[0.86rem] font-semibold text-[#5A2982] hover:bg-[#F2ECF8] transition-colors self-start press-tactile"
-            >
-              <Mail className="w-4 h-4" />
-              Email Lab Office
-            </button>
+            <div className="reveal-item flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => openContactAction('phone', INSTITUTION.facultyCoordinators[0].phoneEncoded)}
+                className="btn-primary-violet px-4 py-2.5 text-[0.84rem]"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                Call Faculty Coordinator
+              </button>
+              <button
+                type="button"
+                onClick={() => openContactAction('phone', INSTITUTION.studentCoordinators[0].phoneEncoded)}
+                className="btn-secondary-quiet px-4 py-2.5 text-[0.84rem]"
+              >
+                <Phone className="w-3.5 h-3.5" />
+                Call Student Coordinator
+              </button>
+              <button
+                type="button"
+                onClick={() => openContactAction('email', INSTITUTION.emailEncoded)}
+                aria-label="Email EE-VDT Lab Office"
+                className="inline-flex items-center gap-2 rounded-full bg-white border border-[#120F1A]/12 px-4 py-2.5 text-[0.84rem] font-semibold text-[#5A2982] hover:bg-[#F2ECF8] transition-colors press-tactile"
+              >
+                <Mail className="w-4 h-4" />
+                Email Lab Office
+              </button>
+            </div>
           </div>
 
-          {/* Faculty / Staff Coordinators — EMAIL ICON ONLY */}
+          {/* Faculty Coordinators — Official names, icon-only actions (no visible email/phone) */}
           <div className="reveal-item">
             <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
               Faculty conveners &amp; coordinators
@@ -856,21 +815,34 @@ export function HomePage({ onScrollProgress }) {
                     <div className="font-display text-[1rem] font-semibold text-[#120F1A] truncate">{f.name}</div>
                     <div className="text-[0.78rem] text-[#5A5368] mt-0.5 truncate">{f.role}</div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openContactAction('email', f.emailEncoded)}
-                    aria-label={`Email ${f.name}`}
-                    title="Send email"
-                    className="h-10 w-10 shrink-0 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
-                  >
-                    <Mail className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {f.phoneEncoded && (
+                      <button
+                        type="button"
+                        onClick={() => openContactAction('phone', f.phoneEncoded)}
+                        aria-label={`Call ${f.name}`}
+                        title="Phone call"
+                        className="h-10 w-10 rounded-full bg-[#F4F3F7] hover:bg-[#120F1A] text-[#120F1A] hover:text-white border border-[#120F1A]/15 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#120F1A]"
+                      >
+                        <Phone className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openContactAction('email', f.emailEncoded)}
+                      aria-label={`Email ${f.name}`}
+                      title="Send email"
+                      className="h-10 w-10 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                    >
+                      <Mail className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Student Coordinators — 3 ICONS ONLY (Email, WhatsApp, Call) */}
+          {/* Student Coordinators — 3 ICONS ONLY (Call, WhatsApp, Email) */}
           <div className="reveal-item">
             <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
               Student coordinators
@@ -885,12 +857,12 @@ export function HomePage({ onScrollProgress }) {
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={() => openContactAction('email', s.emailEncoded)}
-                      aria-label={`Email ${s.name}`}
-                      title="Send email"
-                      className="h-10 w-10 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
+                      onClick={() => openContactAction('phone', s.phoneEncoded)}
+                      aria-label={`Call ${s.name}`}
+                      title="Phone call"
+                      className="h-10 w-10 rounded-full bg-[#F4F3F7] hover:bg-[#120F1A] text-[#120F1A] hover:text-white border border-[#120F1A]/15 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#120F1A]"
                     >
-                      <Mail className="w-4 h-4" />
+                      <Phone className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -903,12 +875,12 @@ export function HomePage({ onScrollProgress }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => openContactAction('phone', s.phoneEncoded)}
-                      aria-label={`Call ${s.name}`}
-                      title="Phone call"
-                      className="h-10 w-10 rounded-full bg-[#F4F3F7] hover:bg-[#120F1A] text-[#120F1A] hover:text-white border border-[#120F1A]/15 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#120F1A]"
+                      onClick={() => openContactAction('email', s.emailEncoded)}
+                      aria-label={`Email ${s.name}`}
+                      title="Send email"
+                      className="h-10 w-10 rounded-full bg-[#F6F1FC] hover:bg-[#5A2982] text-[#5A2982] hover:text-white border border-[#5A2982]/18 flex items-center justify-center transition-colors press-tactile focus-visible:outline-2 focus-visible:outline-[#5A2982]"
                     >
-                      <Phone className="w-4 h-4" />
+                      <Mail className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -917,7 +889,7 @@ export function HomePage({ onScrollProgress }) {
           </div>
 
           <p className="text-[0.76rem] text-[#686178]">
-            Edit coordinator names and encoded contacts inside <span className="font-mono-code">src/data/institution.js</span> before final publishing.
+            Student coordinator names &amp; contact actions can be updated inside <span className="font-mono-code">src/data/institution.js</span>.
           </p>
         </div>
       </section>

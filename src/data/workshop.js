@@ -91,17 +91,15 @@ export const WORKSHOP = {
     labPhotoUrl: './assets/lab-image.jpeg', // Real SIET EE-VDT VLSI lab photo from assests/
   },
 
-  // Video-to-Frame Scroll Scrub Configuration (30 fps x 5 sec = 150 frames)
-  // Run: scripts/extract-frames.ps1 -VideoPath ".\your-video.mp4"
-  // Then set `enabled: true` below to swap in your real video frames automatically.
+  // Real 300-frame Video-to-Frame Scroll Sequence (30 fps x 10 sec from assests/video/)
   pipelineFrames: {
-    enabled: false,
+    enabled: true,
     basePath: './assets/pipeline-frames',
     prefix: 'frame_',
     ext: 'webp',
-    count: 150,
+    count: 300,
     fps: 30,
-    durationSec: 5,
+    durationSec: 10,
     pad: 4,
   },
 
@@ -327,7 +325,7 @@ export const WORKSHOP = {
   travel: [
     { from: 'Coimbatore International Airport (CJB)', note: '~15 min drive along L&T By-Pass (placeholder estimate — verify before publishing).' },
     { from: 'Coimbatore Junction Railway Station', note: '~30–40 min via Trichy Road / L&T By-Pass.' },
-    { from: 'Gandhipuram Central Bus Stand', note: 'Direct local bus and cab routes toward Chinniyampalayam.' },
+    { from: 'Gandhipuram Town Bus Stand', note: 'Direct local bus and cab routes toward Chinniyampalayam.' },
   ],
 
   faqs: [

@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ExternalLink, Mail } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { InstagramIcon, LinkedInIcon } from './SocialIcons';
 import { WORKSHOP } from '../data/workshop';
 import { INSTITUTION, openContactAction } from '../data/institution';
 
@@ -109,24 +110,26 @@ export function Footer() {
               Register for workshop
               <ArrowUpRight className="w-4 h-4" />
             </Link>
-            <div className="pt-2 flex flex-col gap-2 text-[0.84rem] text-white/75">
+            <div className="pt-2 flex flex-col gap-2.5 text-[0.84rem] text-white/82">
               <a
                 href={INSTITUTION.social.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 hover:text-white transition-colors"
               >
-                Instagram: {INSTITUTION.social.instagramHandle}
-                <ExternalLink className="w-3 h-3" />
+                <InstagramIcon className="w-4 h-4 shrink-0" />
+                <span>{INSTITUTION.social.instagramHandle}</span>
+                <ExternalLink className="w-3 h-3 opacity-65" />
               </a>
               <a
                 href={INSTITUTION.social.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 hover:text-white transition-colors"
               >
-                LinkedIn: {INSTITUTION.social.linkedinLabel}
-                <ExternalLink className="w-3 h-3" />
+                <LinkedInIcon className="w-4 h-4 shrink-0" />
+                <span>{INSTITUTION.social.linkedinLabel}</span>
+                <ExternalLink className="w-3 h-3 opacity-65" />
               </a>
             </div>
           </div>
