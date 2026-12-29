@@ -1,13 +1,26 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, ArrowDown, Check, MapPin, Phone, Mail } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ArrowDown,
+  Check,
+  MapPin,
+  Phone,
+  Mail,
+  Camera,
+  ExternalLink,
+  MessageCircle,
+} from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
+import { INSTITUTION } from '../data/institution';
+import { getPublicEventStatus } from '../lib/workshopApi';
 import { InteractivePipeline } from '../components/InteractivePipeline';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { FaqAccordion } from '../components/FaqAccordion';
+import { RegistrationCountdown } from '../components/RegistrationCountdown';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -30,6 +43,19 @@ const KEY_NUMERALS = [
 export function HomePage({ onScrollProgress }) {
   const pageRef = useRef(null);
   const [previewStay, setPreviewStay] = useState(false);
+  const [eventStatus, setEventStatus] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    getPublicEventStatus()
+      .then((data) => {
+        if (alive) setEventStatus(data);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -179,12 +205,14 @@ export function HomePage({ onScrollProgress }) {
               {WORKSHOP.event.datesDisplay}.
             </p>
 
-            <div className="hero-actions mt-7 sm:mt-9 flex flex-wrap items-center gap-3">
+            <div className="hero-actions mt-7 sm:mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/register"
                 className="btn-primary-violet px-6 sm:px-7 py-3.5 text-[0.94rem] sm:text-[0.96rem]"
               >
-                Register for workshop
+                {eventStatus && eventStatus.effectiveState !== 'open'
+                  ? 'Check registration status'
+                  : 'Register for workshop'}
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
               <a
@@ -196,6 +224,12 @@ export function HomePage({ onScrollProgress }) {
                 <ArrowDown className="w-4 h-4" />
               </a>
             </div>
+
+            {eventStatus && (
+              <div className="hero-fact mt-6">
+                <RegistrationCountdown status={eventStatus} />
+              </div>
+            )}
           </div>
 
           {/* Dedicated un-washed mobile wafer showcase (zero text over photo, full circular wafer framed) */}
@@ -293,6 +327,31 @@ export function HomePage({ onScrollProgress }) {
                 <div className="text-[0.84rem] text-[#686178] mt-0.5">{stat.sub}</div>
               </div>
             ))}
+          </div>
+
+          {/* 4-Step Participation Pathway (Blueprint §4.3) */}
+          <div className="mt-16 pt-12 border-t border-[#120F1A]/10">
+            <h3 className="reveal-item font-display text-[1.28rem] sm:text-[1.4rem] font-semibold tracking-[-0.025em] text-[#120F1A] mb-7">
+              How participation works
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {WORKSHOP.pathway.map((item) => (
+                <div
+                  key={item.step}
+                  className="reveal-item rounded-2xl border border-[#120F1A]/10 bg-[#FAF9FC] p-5"
+                >
+                  <div className="font-mono-code text-[0.76rem] font-semibold text-[#5A2982]">
+                    Step {item.step}
+                  </div>
+                  <div className="font-display text-[1.02rem] font-semibold text-[#120F1A] mt-2">
+                    {item.title}
+                  </div>
+                  <p className="text-[0.86rem] leading-relaxed text-[#484256] mt-1.5">
+                    {item.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -395,23 +454,45 @@ export function HomePage({ onScrollProgress }) {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-7 reveal-item relative rounded-[26px] overflow-hidden border border-[#120F1A]/10 aspect-[16/10] bg-[#EFE8F7]">
-              <img
-                src={WORKSHOP.assets.labAtmosphere}
-                alt="Sunlit VLSI engineering lab with dark monitors showing floorplan geometry"
-                className="parallax-media w-full h-full object-cover object-center will-change-transform"
-              />
-              <div
-                className="absolute inset-x-0 bottom-0 p-4 sm:p-6 pt-12"
-                style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.88) 0%, rgba(15,8,24,0.35) 60%, transparent 100%)' }}
-              >
-                <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">
-                  Workstation-based EDA environment
-                </div>
-                <div className="text-white/80 text-[0.82rem] sm:text-[0.85rem] mt-0.5">
-                  No personal Synopsys license required on your laptop.
-                </div>
-              </div>
+            {/* Intentional Lab Photo Placeholder Slot (drop real SIET lab image into public/assets/) */}
+            <div className="lg:col-span-7 reveal-item relative rounded-[26px] overflow-hidden border border-dashed border-[#5A2982]/35 aspect-[16/10] bg-[#F6F2FB] flex flex-col items-center justify-center p-6 text-center">
+              {WORKSHOP.assets.labPhotoUrl ? (
+                <>
+                  <img
+                    src={WORKSHOP.assets.labPhotoUrl}
+                    alt="SIET EE-VDT VLSI Design and EDA Lab workstations"
+                    className="parallax-media w-full h-full object-cover object-center will-change-transform absolute inset-0"
+                  />
+                  <div
+                    className="relative z-10 mt-auto w-full text-left p-4 sm:p-6 pt-12"
+                    style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.88) 0%, rgba(15,8,24,0.35) 60%, transparent 100%)' }}
+                  >
+                    <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">
+                      SIET EE-VDT VLSI Lab
+                    </div>
+                    <div className="text-white/80 text-[0.82rem] sm:text-[0.85rem] mt-0.5">
+                      No personal Synopsys license required on your laptop.
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div aria-hidden="true" className="absolute inset-0 silicon-grid-light opacity-80 pointer-events-none" />
+                  <div className="relative z-10 flex flex-col items-center max-w-sm">
+                    <div className="h-14 w-14 rounded-2xl bg-white border border-[#5A2982]/22 shadow-[0_8px_22px_rgba(90,41,130,0.08)] flex items-center justify-center text-[#5A2982] mb-4">
+                      <Camera className="w-6 h-6" strokeWidth={1.7} />
+                    </div>
+                    <div className="font-display text-[1.12rem] sm:text-[1.2rem] font-semibold text-[#120F1A]">
+                      VLSI Lab Photo · Placeholder
+                    </div>
+                    <p className="text-[0.86rem] text-[#524B61] mt-1.5 leading-relaxed">
+                      Add the official {INSTITUTION.compactIdentity} lab photograph at{' '}
+                      <span className="font-mono-code text-[#5A2982] text-[0.82rem]">public/assets/lab-photo.jpg</span>{' '}
+                      and link it in <span className="font-mono-code text-[0.82rem]">src/data/workshop.js</span>.
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="lg:col-span-5 reveal-item relative rounded-[26px] overflow-hidden border border-[#120F1A]/10 aspect-[16/10] lg:aspect-auto bg-[#140B21]">
@@ -598,61 +679,78 @@ export function HomePage({ onScrollProgress }) {
       </section>
 
       {/* =================================================================
-          SECTION 11: VENUE & TRAVEL (Dark architectural slab)
+          SECTION 11: VENUE & TRAVEL — REAL SRI SHAKTHI TECH PARK PHOTO
          ================================================================= */}
       <section id="venue" className="reveal-group py-20 sm:py-28 bg-[#F7F6FA]">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div data-header-tone="dark" className="reveal-item rounded-[32px] obsidian-atmosphere text-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-white/10 shadow-[0_28px_70px_rgba(20,10,36,0.22)]">
-            <div className="lg:col-span-7 p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
-              <div>
-                <div className="inline-flex items-center gap-2 text-[0.84rem] text-[#D8B8FA] font-medium">
+          <div data-header-tone="dark" className="reveal-item rounded-[32px] obsidian-atmosphere text-white overflow-hidden border border-white/10 shadow-[0_28px_70px_rgba(20,10,36,0.22)]">
+            {/* Panoramic Sri Shakthi Tech Park Venue Photo — full roof signage uncropped on desktop & mobile */}
+            <div className="relative aspect-[16/10] sm:aspect-[16/8.2] w-full overflow-hidden bg-[#230F35]">
+              <img
+                src={WORKSHOP.assets.techParkVenue}
+                alt="Aerial view of Sri Shakthi Tech Park at SIET Coimbatore, the workshop venue building"
+                className="w-full h-full object-cover object-[50%_28%]"
+              />
+              <div
+                className="absolute inset-x-0 bottom-0 p-5 sm:p-8 pt-16"
+                style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.92) 0%, rgba(15,8,24,0.34) 58%, transparent 100%)' }}
+              >
+                <div className="inline-flex items-center gap-2 text-[0.8rem] sm:text-[0.84rem] text-[#E6D0FF] font-medium">
                   <MapPin className="w-4 h-4" />
-                  Venue &amp; Campus Access
+                  Official Venue Building
                 </div>
-                <h2 className="display-lg text-white mt-4">
-                  Sri Shakthi Institute of Engineering and Technology
-                </h2>
-                <p className="text-[1rem] text-white/78 mt-4 leading-relaxed max-w-[50ch]">
+                <div className="font-display text-white text-[1.45rem] sm:text-[2.1rem] font-semibold tracking-[-0.03em] leading-tight mt-1">
+                  Sri Shakthi Tech Park
+                </div>
+                <div className="text-white/82 text-[0.86rem] sm:text-[0.94rem] mt-0.5">
                   {WORKSHOP.event.venueName}
-                </p>
-                <address className="not-italic text-[0.94rem] text-white/65 mt-3 leading-relaxed">
-                  {WORKSHOP.event.addressLines.map((line) => (
-                    <span key={line} className="block">{line}</span>
-                  ))}
-                </address>
-              </div>
-
-              <div className="mt-10 pt-8 border-t border-white/12 grid grid-cols-1 sm:grid-cols-3 gap-6">
-                {WORKSHOP.travel.map((item) => (
-                  <div key={item.from}>
-                    <div className="font-display text-[0.92rem] font-semibold text-white">{item.from}</div>
-                    <p className="text-[0.82rem] text-white/65 mt-1 leading-relaxed">{item.note}</p>
-                  </div>
-                ))}
+                </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 silicon-grid-subtle relative bg-[#210F36]/75 p-8 sm:p-10 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-white/10">
-              <div className="space-y-4">
-                <div className="text-[0.8rem] font-mono-code text-[#D8B8FA]">
-                  coimbatore // l&amp;t by-pass
-                </div>
-                <div className="font-display text-[1.5rem] font-semibold tracking-[-0.025em] leading-snug text-white">
-                  Two focused days inside the EE (VDT) EDA lab.
-                </div>
-                <p className="text-[0.88rem] text-white/70 leading-relaxed">
+            <div className="p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="lg:col-span-6 space-y-4">
+                <h2 className="display-md text-white leading-[1.14]">
+                  {INSTITUTION.name}
+                </h2>
+                <address className="not-italic text-[0.92rem] text-white/72 leading-relaxed">
+                  {INSTITUTION.addressLines.map((line) => (
+                    <span key={line} className="block">{line}</span>
+                  ))}
+                </address>
+                <p className="text-[0.85rem] text-white/62 leading-relaxed">
                   {WORKSHOP.event.mapEmbedNote}
                 </p>
+
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <a
+                    href={INSTITUTION.contactUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white text-[#230F35] hover:bg-[#EFE8F7] px-5 py-2.5 text-[0.86rem] font-semibold transition-colors"
+                  >
+                    Directions &amp; contact
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={INSTITUTION.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/8 hover:bg-white/15 text-white px-5 py-2.5 text-[0.86rem] font-medium transition-colors"
+                  >
+                    siet.ac.in
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
               </div>
-              <div className="mt-8 pt-6 border-t border-white/12 flex flex-col gap-3">
-                <div className="flex justify-between text-[0.88rem]">
-                  <span className="text-white/60">Registration deadline (TBD)</span>
-                  <span className="text-white font-medium">{WORKSHOP.event.registrationDeadline}</span>
-                </div>
-                <div className="flex justify-between text-[0.88rem]">
-                  <span className="text-white/60">Seats (placeholder)</span>
-                  <span className="text-white font-medium">{WORKSHOP.event.seatsTotal} seats</span>
-                </div>
+
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/12 lg:pl-10">
+                {WORKSHOP.travel.map((item) => (
+                  <div key={item.from}>
+                    <div className="font-display text-[0.9rem] font-semibold text-white leading-snug">{item.from}</div>
+                    <p className="text-[0.8rem] text-white/68 mt-1.5 leading-relaxed">{item.note}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -715,34 +813,99 @@ export function HomePage({ onScrollProgress }) {
         </div>
       </section>
 
+      {/* =================================================================
+          SECTION 14: OFFICIAL SIET · EE-VDT COORDINATOR DIRECTORY (Blueprint §1.1)
+         ================================================================= */}
       <section id="contact" className="reveal-group py-20 sm:py-24 bg-[#F7F6FA] border-t border-[#120F1A]/8">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="mb-10">
-            <h2 className="reveal-item display-md text-[#120F1A]">
-              Organizing contacts
-            </h2>
-            <p className="reveal-item text-[0.95rem] text-[#484256] mt-1.5">
-              Reach the {WORKSHOP.brand.departmentShort} team for group queries, payment verification, or accommodation.
-            </p>
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h2 className="reveal-item display-md text-[#120F1A]">
+                Organizing contacts
+              </h2>
+              <p className="reveal-item text-[0.94rem] text-[#484256] mt-1.5">
+                {INSTITUTION.department} · {INSTITUTION.shortName} {INSTITUTION.city}.
+              </p>
+            </div>
+            <a
+              href={`mailto:${INSTITUTION.email}`}
+              className="reveal-item inline-flex items-center gap-2 rounded-full bg-white border border-[#120F1A]/12 px-4 py-2 text-[0.86rem] font-semibold text-[#5A2982] hover:bg-[#F2ECF8] transition-colors self-start"
+            >
+              <Mail className="w-4 h-4" />
+              {INSTITUTION.email}
+            </a>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {WORKSHOP.contacts.map((c) => (
-              <div key={c.role} className="reveal-item border-t border-[#120F1A]/12 pt-5">
-                <div className="text-[0.82rem] font-medium text-[#5A2982]">{c.role}</div>
-                <div className="font-display text-[1.1rem] font-semibold text-[#120F1A] mt-1">{c.name}</div>
-                <div className="mt-3 space-y-1.5 text-[0.9rem] text-[#484256]">
-                  <a href={`tel:${c.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
-                    <Phone className="w-3.5 h-3.5" />
-                    {c.phone}
-                  </a>
-                  <a href={`mailto:${c.email}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
-                    <Mail className="w-3.5 h-3.5" />
-                    {c.email}
-                  </a>
+
+          {/* Faculty Conveners / Coordinators */}
+          <div className="reveal-item">
+            <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
+              Faculty conveners &amp; coordinators
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {INSTITUTION.facultyCoordinators.map((f) => (
+                <div key={f.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5">
+                  <div className="font-display text-[1.02rem] font-semibold text-[#120F1A]">{f.name}</div>
+                  <div className="text-[0.8rem] text-[#5A5368] mt-0.5">{f.role}</div>
+                  <div className="mt-3 space-y-1.5 text-[0.84rem] text-[#393446]">
+                    {f.phone && (
+                      <a href={`tel:${f.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
+                        <Phone className="w-3.5 h-3.5 shrink-0" />
+                        {f.phone}
+                      </a>
+                    )}
+                    <a href={`mailto:${f.email}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors break-all">
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                      {f.email}
+                    </a>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          {/* Student Coordinators */}
+          <div className="reveal-item">
+            <h3 className="text-[0.84rem] font-semibold text-[#5A2982] mb-4">
+              Student coordinators
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {INSTITUTION.studentCoordinators.map((s) => (
+                <div key={s.name} className="rounded-2xl bg-white border border-[#120F1A]/10 p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="font-display text-[1rem] font-semibold text-[#120F1A]">{s.name}</div>
+                    <div className="text-[0.78rem] text-[#5A5368] mt-0.5">{s.role}</div>
+                  </div>
+                  <div className="mt-3 space-y-1.5 text-[0.82rem] text-[#393446]">
+                    <a href={`tel:${s.phone.replace(/\s+/g, '')}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors">
+                      <Phone className="w-3.5 h-3.5 shrink-0" />
+                      {s.phone}
+                    </a>
+                    {s.whatsapp && (
+                      <a
+                        href={`https://wa.me/${s.whatsapp}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 font-medium text-[#067647] hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                        WhatsApp
+                      </a>
+                    )}
+                    {s.email && (
+                      <a href={`mailto:${s.email}`} className="flex items-center gap-2 hover:text-[#5A2982] transition-colors break-all text-[0.78rem]">
+                        <Mail className="w-3.5 h-3.5 shrink-0" />
+                        {s.email}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-[0.76rem] text-[#686178]">
+            Department roster prefilled from the {INSTITUTION.compactIdentity} institutional blueprint. Confirm active event assignments before publishing.
+          </p>
         </div>
       </section>
     </div>

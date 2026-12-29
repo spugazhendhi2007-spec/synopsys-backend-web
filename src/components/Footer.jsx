@@ -1,14 +1,16 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Mail } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { WORKSHOP } from '../data/workshop';
+import { INSTITUTION } from '../data/institution';
 
 const FOOTER_LINKS = [
   { label: 'Overview', id: 'about' },
   { label: 'dc_shell & icc2_shell', id: 'pipeline' },
   { label: '2-Day Schedule', id: 'schedule' },
-  { label: 'Venue & Travel', id: 'venue' },
+  { label: 'Venue (Tech Park)', id: 'venue' },
   { label: 'FAQs', id: 'faq' },
+  { label: 'Contacts', id: 'contact' },
 ];
 
 export function Footer() {
@@ -17,7 +19,7 @@ export function Footer() {
 
   const handleLink = (e, id) => {
     e.preventDefault();
-    if (pathname === '/register') {
+    if (pathname !== '/') {
       navigate('/');
       setTimeout(() => {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -35,25 +37,45 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <BrandMark size={34} light />
               <div>
-                <div className="text-[0.98rem] font-semibold tracking-[-0.015em]">
+                <div className="font-display text-[1rem] font-semibold tracking-[-0.02em]">
                   {WORKSHOP.brand.title}
                 </div>
-                <div className="text-[0.8rem] text-white/65">
-                  {WORKSHOP.event.datesDisplay}
+                <div className="text-[0.8rem] text-[#D8B8FA]">
+                  {INSTITUTION.compactIdentity} · {WORKSHOP.event.datesDisplay}
                 </div>
               </div>
             </div>
-            <p className="text-[0.92rem] leading-relaxed text-white/70 max-w-sm">
-              {WORKSHOP.brand.department}, {WORKSHOP.brand.institution}, {WORKSHOP.brand.city}.
+            <p className="text-[0.9rem] leading-relaxed text-white/75 max-w-sm">
+              {INSTITUTION.department}<br />
+              {INSTITUTION.name}<br />
+              {INSTITUTION.addressSingleLine}
             </p>
-            <p className="text-[0.78rem] text-white/50">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem] text-white/80">
+              <a
+                href={`mailto:${INSTITUTION.email}`}
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                {INSTITUTION.email}
+              </a>
+              <a
+                href={INSTITUTION.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 hover:text-white transition-colors"
+              >
+                siet.ac.in
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <p className="text-[0.76rem] text-white/50">
               Synopsys, Design Compiler (<span className="font-mono-code">dc_shell</span>), and IC Compiler II (<span className="font-mono-code">icc2_shell</span>) are trademarks of Synopsys, Inc. Listed for academic workshop identification.
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <div className="text-[0.82rem] font-medium text-white/55">Workshop</div>
-            <ul className="space-y-2.5 text-[0.92rem] text-white/80">
+            <div className="text-[0.82rem] font-medium text-white/55">Workshop &amp; Links</div>
+            <ul className="space-y-2.5 text-[0.9rem] text-white/82">
               {FOOTER_LINKS.map((item) => (
                 <li key={item.id}>
                   <a
@@ -65,35 +87,52 @@ export function Footer() {
                   </a>
                 </li>
               ))}
+              <li>
+                <Link to="/privacy-policy" className="hover:text-white transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div className="md:col-span-4 space-y-4">
-            <div className="text-[0.82rem] font-medium text-white/55">Ready to join?</div>
-            <p className="text-[0.94rem] text-white/80 leading-relaxed">
+            <div className="text-[0.82rem] font-medium text-white/55">Connect &amp; Register</div>
+            <p className="text-[0.9rem] text-white/80 leading-relaxed">
               Two-day workshop fee is ₹1,000 per participant. Optional accommodation (₹500 per 24h) is requested in the form and arranged separately by volunteers.
             </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-2 rounded-full bg-white text-[#230F35] hover:bg-[#F2ECF8] px-5 py-2.5 text-[0.9rem] font-semibold press-tactile transition-colors"
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-2 rounded-full bg-white text-[#230F35] hover:bg-[#F2ECF8] px-5 py-2.5 text-[0.9rem] font-semibold press-tactile transition-colors"
+            >
+              Register for workshop
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+            <div className="pt-2 flex flex-col gap-2 text-[0.84rem] text-white/75">
+              <a
+                href={INSTITUTION.social.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
-                Register for workshop
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/admin"
-                className="inline-flex items-center px-3.5 py-2 text-[0.84rem] text-white/65 hover:text-white transition-colors"
+                Instagram: {INSTITUTION.social.instagramHandle}
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <a
+                href={INSTITUTION.social.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
               >
-                Admin portal
-              </Link>
+                LinkedIn: {INSTITUTION.social.linkedinLabel}
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[0.82rem] text-white/55">
-          <span>© 2027 {WORKSHOP.brand.institutionShort} · Dept. of {WORKSHOP.brand.departmentShort}</span>
-          <span>Event dates: {WORKSHOP.event.datesDisplay} · Sample fields editable in src/data/workshop.js</span>
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[0.8rem] text-white/55">
+          <span>© 2027 {INSTITUTION.compactIdentity} · {INSTITUTION.name}, {INSTITUTION.city}</span>
+          <span>{WORKSHOP.brand.edition} · {WORKSHOP.event.datesDisplay}</span>
         </div>
       </div>
     </footer>

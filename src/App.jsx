@@ -9,8 +9,9 @@ import { HomePage } from './pages/HomePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { attachLiquidGlass } from './lib/liquidGlass';
 
-// Lazy-load admin bundle so public pages stay fast & lightweight
+// Lazy-load admin and secondary policy routes so the landing page stays fast
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 
 function AppShell() {
   const { pathname } = useLocation();
@@ -27,9 +28,9 @@ function AppShell() {
     };
   }, [pathname]);
 
-  // Reset scroll to top on route change & refresh ScrollTrigger positions
+  // Reset scroll to top instantaneously on route change (never interrupted by smooth CSS scroll)
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setScrollProgress(0);
     if (!isAdminRoute) {
       const t = setTimeout(() => ScrollTrigger.refresh(), 150);
@@ -45,6 +46,20 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage onScrollProgress={setScrollProgress} />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/privacy-policy"
+            element={
+              <Suspense
+                fallback={
+                  <div className="min-h-screen flex items-center justify-center bg-[#F7F6FA]">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#5A2982]" />
+                  </div>
+                }
+              >
+                <PrivacyPolicyPage />
+              </Suspense>
+            }
+          />
           <Route
             path="/admin"
             element={

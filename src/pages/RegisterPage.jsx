@@ -373,7 +373,11 @@ export function RegisterPage() {
 
                   {/* UPI QR Block */}
                   <div className="pt-5 text-center">
-                    <div className="mx-auto w-44 h-44 sm:w-48 sm:h-48 rounded-2xl border border-[#120F1A]/12 bg-[#F7F6FA] flex flex-col items-center justify-center p-4 overflow-hidden">
+                    <div className={`mx-auto w-44 h-44 sm:w-48 sm:h-48 rounded-2xl border flex flex-col items-center justify-center p-4 overflow-hidden relative ${
+                      WORKSHOP.registration.upiQrImageUrl
+                        ? 'border-[#120F1A]/12 bg-[#F7F6FA]'
+                        : 'border-dashed border-[#5A2982]/35 bg-[#F6F2FB]'
+                    }`}>
                       {WORKSHOP.registration.upiQrImageUrl ? (
                         <img
                           src={WORKSHOP.registration.upiQrImageUrl}
@@ -382,12 +386,14 @@ export function RegisterPage() {
                         />
                       ) : (
                         <>
-                          <QrCode className="w-18 h-18 text-[#5A2982]" strokeWidth={1.35} />
-                          <div className="text-[0.74rem] font-semibold text-[#120F1A] mt-2">
-                            Official UPI QR Slot
+                          <div aria-hidden="true" className="absolute inset-0 silicon-grid-light opacity-70 pointer-events-none" />
+                          <QrCode className="relative z-10 w-16 h-16 text-[#5A2982]" strokeWidth={1.35} />
+                          <div className="relative z-10 text-[0.76rem] font-semibold text-[#120F1A] mt-2">
+                            Payment QR · Placeholder
                           </div>
-                          <div className="text-[0.68rem] text-[#686178] mt-0.5 leading-snug">
-                            Add public/assets/upi-qr.png before paid launch
+                          <div className="relative z-10 text-[0.68rem] text-[#5A5368] mt-0.5 leading-snug">
+                            Drop verified QR at<br />
+                            <span className="font-mono-code text-[#5A2982]">public/assets/upi-qr.png</span>
                           </div>
                         </>
                       )}

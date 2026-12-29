@@ -4,7 +4,7 @@ import { WORKSHOP, formatINR } from '../data/workshop';
 
 export function StickyRegisterBar() {
   const { pathname } = useLocation();
-  if (pathname === '/register' || pathname.startsWith('/admin')) return null;
+  if (pathname === '/register' || pathname === '/privacy-policy' || pathname.startsWith('/admin')) return null;
 
   return (
     <div className="no-print md:hidden fixed bottom-4 left-4 right-4 z-40 pointer-events-none">

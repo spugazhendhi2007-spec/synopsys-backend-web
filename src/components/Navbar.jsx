@@ -18,7 +18,7 @@ export function Navbar({ scrollProgress = 0 }) {
   const [overDark, setOverDark] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const isRegister = location.pathname === '/register';
+  const isSubPage = location.pathname === '/register' || location.pathname === '/privacy-policy';
 
   useEffect(() => {
     let rafId = 0;
@@ -27,7 +27,7 @@ export function Navbar({ scrollProgress = 0 }) {
       rafId = 0;
       setScrolled(window.scrollY > 28);
 
-      if (isRegister) {
+      if (isSubPage) {
         setOverDark(false);
         return;
       }
@@ -57,7 +57,7 @@ export function Navbar({ scrollProgress = 0 }) {
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
     };
-  }, [isRegister, location.pathname]);
+  }, [isSubPage, location.pathname]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -67,7 +67,7 @@ export function Navbar({ scrollProgress = 0 }) {
     e.preventDefault();
     setMenuOpen(false);
     const id = href.replace('#', '');
-    if (isRegister) {
+    if (isSubPage) {
       navigate('/');
       setTimeout(() => {
         const el = document.getElementById(id);
@@ -82,7 +82,7 @@ export function Navbar({ scrollProgress = 0 }) {
   return (
     <header className="no-print fixed top-0 left-0 right-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
       {/* Scroll progress hairline along viewport top edge */}
-      {!isRegister && (
+      {!isSubPage && (
         <div
           aria-hidden="true"
           className="fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none origin-left bg-[#5A2982]"
@@ -113,7 +113,7 @@ export function Navbar({ scrollProgress = 0 }) {
           <Link
             to="/"
             onClick={() => {
-              if (!isRegister) window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (!isSubPage) window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 focus-visible:outline-2 focus-visible:outline-[#5A2982] focus-visible:outline-offset-2"
           >
@@ -138,7 +138,7 @@ export function Navbar({ scrollProgress = 0 }) {
           </Link>
 
           {/* Desktop links (plain items on shared glass — no glass on glass) */}
-          {!isRegister && (
+          {!isSubPage && (
             <div className="hidden md:flex items-center gap-1">
               {NAV_LINKS.map((link) => (
                 <a
@@ -159,7 +159,7 @@ export function Navbar({ scrollProgress = 0 }) {
 
           {/* Action cluster */}
           <div className="flex items-center gap-2">
-            {isRegister ? (
+            {isSubPage ? (
               <Link
                 to="/"
                 className="btn-secondary-quiet inline-flex items-center gap-1.5 px-4 py-2 text-[0.86rem] sm:px-5 sm:py-2 sm:text-[0.9rem]"
@@ -195,7 +195,7 @@ export function Navbar({ scrollProgress = 0 }) {
         </nav>
 
         {/* Mobile Dropdown Sheet (solid high-contrast panel for readability) */}
-        {!isRegister && menuOpen && (
+        {!isSubPage && menuOpen && (
           <div
             className="md:hidden mt-2 rounded-3xl bg-white/98 border border-[#14121B]/12 shadow-[0_20px_50px_rgba(20,12,34,0.16)] p-2"
             role="dialog"

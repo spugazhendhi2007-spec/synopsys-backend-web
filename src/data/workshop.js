@@ -1,15 +1,17 @@
+import { INSTITUTION } from './institution';
+
 /**
- * Single editable configuration file for the workshop website.
+ * Event-specific configuration for the Synopsys Backend Workshop.
+ * Institutional identity (SIET · EE-VDT, address, social links, coordinator directory)
+ * lives in src/data/institution.js so it can be reused across every department event.
  *
  * Confirmed facts:
  *   - Dates: 21 & 22 January 2027
+ *   - Venue building: Sri Shakthi Tech Park (public/assets/techpark-local.webp)
  *   - Tools: dc_shell (Design Compiler) & icc2_shell (IC Compiler II) only
- *   - Organizer: Department of Electronics Engineering (VLSI Design and Technology)
- *                Sri Shakthi Institute of Engineering and Technology, Coimbatore
  *   - Audience: Students, Faculty, Industry Professionals
- *   - Fee: ₹1,000 per person (+₹500 if accommodation is selected -> ₹1,500)
- *
- * Items marked with "(placeholder)" or empty URLs should be replaced before launch.
+ *   - Event fee: ₹1,000 per person (paid during registration)
+ *   - Optional accommodation: ₹500 per person per 24h (request-only, paid separately later)
  */
 
 export const WORKSHOP = {
@@ -17,15 +19,16 @@ export const WORKSHOP = {
     shortTitle: 'Synopsys Backend',
     title: 'Synopsys Backend Workshop',
     subtitle: 'Two days of hands-on RTL synthesis and physical implementation using dc_shell and icc2_shell.',
-    department: 'Department of Electronics Engineering (VLSI Design and Technology)',
-    departmentShort: 'EE (VDT)',
-    institution: 'Sri Shakthi Institute of Engineering and Technology',
-    institutionShort: 'SIET',
-    city: 'Coimbatore, Tamil Nadu',
+    department: INSTITUTION.department,
+    departmentShort: INSTITUTION.departmentShort,
+    institution: INSTITUTION.name,
+    institutionShort: INSTITUTION.shortName,
+    compactIdentity: INSTITUTION.compactIdentity,
+    city: `${INSTITUTION.city}, ${INSTITUTION.region}`,
     edition: 'January 2027 Edition',
     // Drop your official PNG/SVG logo files into public/assets/ and set these paths:
-    sietLogoUrl: '', // e.g. '/assets/siet-logo.png'
-    synopsysLogoUrl: '', // e.g. '/assets/synopsys-logo.png'
+    sietLogoUrl: '', // e.g. './assets/siet-logo.png'
+    synopsysLogoUrl: '', // e.g. './assets/synopsys-logo.png'
   },
 
   event: {
@@ -37,15 +40,12 @@ export const WORKSHOP = {
     ],
     durationLabel: '2 Days · 14 Lab Hours',
     timeRange: '9:00 AM – 4:30 PM IST',
-    seatsTotal: 60, // placeholder — update seat cap
-    registrationDeadline: '15 January 2027', // placeholder
-    venueName: 'VLSI Design & EDA Research Lab, Academic Block (TBD)', // placeholder
-    addressLines: [
-      'Sri Shakthi Institute of Engineering and Technology',
-      'Sri Shakthi Nagar, L&T By-Pass, Chinniyampalayam Post',
-      'Coimbatore – 641 062, Tamil Nadu, India',
-    ],
-    mapEmbedNote: 'Placeholder campus directions — add exact lab block & hall number in src/data/workshop.js.',
+    seatsTotal: 60, // fallback display — live count comes from Supabase event_settings
+    registrationDeadline: '18 January 2027, 11:59 PM IST', // fallback — live deadline comes from event_settings
+    venueName: 'Sri Shakthi Tech Park — VLSI Lab (Hall TBD)',
+    addressLines: INSTITUTION.addressLines,
+    mapUrl: INSTITUTION.contactUrl,
+    mapEmbedNote: 'Hosted inside Sri Shakthi Tech Park on the SIET Coimbatore campus along L&T Bypass Road. Exact lab room number will be confirmed in your entry email.',
   },
 
   calendar: {
@@ -86,9 +86,34 @@ export const WORKSHOP = {
   assets: {
     heroWafer: './assets/hero-wafer.jpg',
     backendDie: './assets/backend-die.jpg',
-    labAtmosphere: './assets/lab-atmosphere.jpg',
     siliconDetail: './assets/silicon-detail.jpg',
+    techParkVenue: './assets/techpark-local.webp', // Real venue photo from assests/
+    // Leave empty to show clean photo placeholder slot until real SIET lab photo is added:
+    labPhotoUrl: '', // e.g. './assets/siet-vlsi-lab.jpg'
   },
+
+  pathway: [
+    {
+      step: '01',
+      title: 'Check eligibility & tools',
+      detail: 'Open to students, faculty, and industry professionals. Both days focus on dc_shell and icc2_shell.',
+    },
+    {
+      step: '02',
+      title: 'Register & pay ₹1,000',
+      detail: 'Complete your details, pay the ₹1,000 workshop fee via UPI, and attach the screenshot inside /register.',
+    },
+    {
+      step: '03',
+      title: 'Optional stay request',
+      detail: 'Need lodging? Tick the accommodation checkbox (₹500 / 24h). Pay later only after volunteers contact you.',
+    },
+    {
+      step: '04',
+      title: 'Verification & check-in',
+      detail: 'After bank verification, receive confirmation and report at Sri Shakthi Tech Park on 21 January 2027.',
+    },
+  ],
 
   about: {
     heading: 'From verified RTL to routed silicon in two focused days.',
@@ -320,9 +345,9 @@ export const WORKSHOP = {
   ],
 
   contacts: [
-    { role: 'Faculty Coordinator (Placeholder)', name: 'Dr. / Prof. Coordinator Name', phone: '+91 90000 00001', email: 'eevdt.workshop@siet.ac.in' },
-    { role: 'Student Lead — Logistics (Placeholder)', name: 'Student Coordinator Name', phone: '+91 90000 00002', email: 'eevdt.student@siet.ac.in' },
-    { role: 'Accommodation Desk (Placeholder)', name: 'Campus Stay Coordinator', phone: '+91 90000 00003', email: 'eevdt.stay@siet.ac.in' },
+    { role: 'Faculty Convener', name: 'Dr. P. Dhilipkumar', phone: '+91 96295 61731', email: 'dhilipkumarece@siet.ac.in' },
+    { role: 'Student Coordinator', name: 'R.A. Darshan', phone: '+91 97513 40838', email: 'darshanra24vl@srishakthi.ac.in' },
+    { role: 'Department Inquiry', name: 'EE-VDT Lab Office', phone: '', email: INSTITUTION.email },
   ],
 };
 
