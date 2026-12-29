@@ -68,10 +68,10 @@ export const WORKSHOP = {
     // Configure Supabase via .env.local (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY).
     // See supabase/README.md for 5-step setup. No Google Apps Script / Sheets used.
     consentVersion: 'v1.0-2027',
-    // Replace with your official department UPI ID & drop QR image in public/assets/upi-qr.png
-    upiId: 'sieteevdt@upi', // placeholder
-    upiPayeeName: 'SIET Dept of EE VDT', // placeholder
-    upiQrImageUrl: '', // e.g. './assets/upi-qr.png'
+    // Official payment details matching public/assets/payment-qr.jpeg
+    upiId: 'u66991302@okaxis',
+    upiPayeeName: 'R.udhaya',
+    upiQrImageUrl: './assets/payment-qr.jpeg',
     maxFileSizeMB: 5,
     statusLabel: 'Registrations open for Students, Faculty & Industry',
   },
@@ -88,8 +88,7 @@ export const WORKSHOP = {
     backendDie: './assets/backend-die.jpg',
     siliconDetail: './assets/silicon-detail.jpg',
     techParkVenue: './assets/techpark-local.webp', // Real venue photo from assests/
-    // Leave empty to show clean photo placeholder slot until real SIET lab photo is added:
-    labPhotoUrl: '', // e.g. './assets/siet-vlsi-lab.jpg'
+    labPhotoUrl: './assets/lab-image.jpeg', // Real SIET EE-VDT VLSI lab photo from assests/
   },
 
   pathway: [

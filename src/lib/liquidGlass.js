@@ -271,11 +271,20 @@ export function attachLiquidGlass() {
   });
 
   const observed = new Set();
+  const attrObserver = new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(applyAll, 60);
+  });
+
   const syncObserved = () => {
     document.querySelectorAll('[data-refract]').forEach((el) => {
       if (!observed.has(el)) {
         observed.add(el);
         resizeObserver.observe(el);
+        attrObserver.observe(el, {
+          attributes: true,
+          attributeFilter: ['data-scale', 'data-bezel', 'data-blur', 'data-saturate', 'data-chromatic'],
+        });
       }
     });
     applyAll();
@@ -291,6 +300,7 @@ export function attachLiquidGlass() {
     destroy: () => {
       clearTimeout(timer);
       resizeObserver.disconnect();
+      attrObserver.disconnect();
       if (wantsSolid?.removeEventListener) {
         wantsSolid.removeEventListener('change', applyAll);
       }

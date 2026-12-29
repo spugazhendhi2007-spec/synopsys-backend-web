@@ -405,74 +405,85 @@ body {
   overflow: hidden;
 }
 
-/* Expanded mobile Apple Clear Liquid Glass panel (ZERO blur anywhere — pure optical clarity + calibrated neutral glass tint) */
+/* Expanded mobile header keeps the EXACT same crystal-clear 0-blur bent glass as the short header */
 @supports (backdrop-filter: saturate(1)) or (-webkit-backdrop-filter: saturate(1)) {
   .lg-header-clear.is-menu-open {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.9) 0%,
-      rgba(255, 255, 255, 0.82) 50%,
-      rgba(255, 255, 255, 0.88) 100%
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.16) 50%,
+      rgba(255, 255, 255, 0.24) 100%
     );
-    -webkit-backdrop-filter: saturate(140%);
-    backdrop-filter: saturate(140%);
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.96), 0 1px 1px rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(150%);
+    backdrop-filter: saturate(150%);
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.96), 0 1px 2px rgba(255, 255, 255, 0.9);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 1),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.88),
-      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.72),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.82),
-      0 22px 52px -12px rgba(0, 0, 0, 0.18),
-      0 6px 16px rgba(0, 0, 0, 0.07);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+      inset 0 -1.5px 0 rgba(0, 0, 0, 0.1),
+      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.72),
+      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.56),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.68),
+      0 22px 52px -10px rgba(0, 0, 0, 0.2),
+      0 6px 16px rgba(0, 0, 0, 0.08);
   }
 
   .lg-header-clear-dark.is-menu-open {
     background: linear-gradient(
       180deg,
-      rgba(16, 10, 26, 0.88) 0%,
-      rgba(14, 8, 22, 0.82) 50%,
-      rgba(18, 11, 30, 0.86) 100%
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(20, 14, 30, 0.22) 52%,
+      rgba(255, 255, 255, 0.09) 100%
     );
-    -webkit-backdrop-filter: saturate(140%);
-    backdrop-filter: saturate(140%);
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+    -webkit-backdrop-filter: saturate(150%);
+    backdrop-filter: saturate(150%);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.22),
-      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.16),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.22),
-      0 24px 56px -12px rgba(0, 0, 0, 0.56),
-      0 8px 20px rgba(0, 0, 0, 0.26);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.16),
+      inset 1.5px 0 1.5px rgba(255, 255, 255, 0.26),
+      inset -1.5px 0 1.5px rgba(255, 255, 255, 0.2),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+      0 24px 56px -10px rgba(0, 0, 0, 0.52),
+      0 8px 20px rgba(0, 0, 0, 0.28);
   }
+}
+
+/* Crisp translucent row capsules keep text readable while outer crystal glass stays completely bent & clear */
+.nav-mobile-item {
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.nav-mobile-item-dark {
+  background: rgba(15, 9, 24, 0.52);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 /* Clear glass active row highlight inside expanded mobile header */
 .nav-mobile-active {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.88) 0%,
     rgba(255, 255, 255, 0.62) 100%
   );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-    inset 0 0 0 1px rgba(18, 15, 26, 0.07),
-    0 3px 10px rgba(0, 0, 0, 0.05);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.07);
 }
 
 .nav-mobile-active-dark {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.08) 100%
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.12) 100%
   );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.54),
     inset 0 -1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
-    0 3px 10px rgba(0, 0, 0, 0.24);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+    0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 /* Precision hero countdown tick & subtle live status dot */
@@ -696,13 +707,15 @@ body {
     display: none;
   }
   .nav-glass-pill,
-  .nav-mobile-active {
-    background: rgba(18, 15, 26, 0.12) !important;
+  .nav-mobile-active,
+  .nav-mobile-item {
+    background: rgba(18, 15, 26, 0.1) !important;
     box-shadow: none !important;
   }
   .nav-glass-pill.is-dark,
-  .nav-mobile-active-dark {
-    background: rgba(255, 255, 255, 0.22) !important;
+  .nav-mobile-active-dark,
+  .nav-mobile-item-dark {
+    background: rgba(255, 255, 255, 0.2) !important;
     box-shadow: none !important;
   }
 }

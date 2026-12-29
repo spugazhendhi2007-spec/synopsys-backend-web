@@ -449,22 +449,28 @@ export function HomePage({ onScrollProgress }) {
               </p>
             </div>
             <span className="reveal-item font-mono-code text-[0.78rem] text-[#686178]">
-              representative editorial visuals
+              SIET lab &amp; workshop visuals
             </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Intentional Lab Photo Placeholder Slot (drop real SIET lab image into public/assets/) */}
-            <div className="lg:col-span-7 reveal-item relative rounded-[26px] overflow-hidden border border-dashed border-[#5A2982]/35 aspect-[16/10] bg-[#F6F2FB] flex flex-col items-center justify-center p-6 text-center">
+            {/* SIET EE-VDT VLSI Lab Photo */}
+            <div
+              className={`lg:col-span-7 reveal-item relative rounded-[26px] overflow-hidden aspect-[16/10] ${
+                WORKSHOP.assets.labPhotoUrl
+                  ? 'border border-[#120F1A]/10 bg-[#140B21]'
+                  : 'border border-dashed border-[#5A2982]/35 bg-[#F6F2FB] flex flex-col items-center justify-center p-6 text-center'
+              }`}
+            >
               {WORKSHOP.assets.labPhotoUrl ? (
                 <>
                   <img
                     src={WORKSHOP.assets.labPhotoUrl}
                     alt="SIET EE-VDT VLSI Design and EDA Lab workstations"
-                    className="parallax-media w-full h-full object-cover object-center will-change-transform absolute inset-0"
+                    className="parallax-media w-full h-full object-cover object-center will-change-transform"
                   />
                   <div
-                    className="relative z-10 mt-auto w-full text-left p-4 sm:p-6 pt-12"
+                    className="absolute inset-x-0 bottom-0 p-4 sm:p-6 pt-12"
                     style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.88) 0%, rgba(15,8,24,0.35) 60%, transparent 100%)' }}
                   >
                     <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">

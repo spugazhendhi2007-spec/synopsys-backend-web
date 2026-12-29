@@ -24,7 +24,7 @@ export function buildDemoReceiptDataUrl({ name, utr, amount = 1000, dateLabel = 
 
   <text x="260" y="278" text-anchor="middle" fill="#140B21" font-family="system-ui, sans-serif" font-size="52" font-weight="700">₹${esc(Number(amount).toLocaleString('en-IN'))}.00</text>
   <text x="260" y="310" text-anchor="middle" fill="#5A5368" font-family="system-ui, sans-serif" font-size="15">Paid to SIET Dept of EE VDT</text>
-  <text x="260" y="334" text-anchor="middle" fill="#6D369C" font-family="monospace" font-size="14">sieteevdt@upi</text>
+  <text x="260" y="334" text-anchor="middle" fill="#6D369C" font-family="monospace" font-size="14">u66991302@okaxis</text>
 
   <line x1="56" y1="368" x2="464" y2="368" stroke="#E6E1EE" stroke-width="2" stroke-dasharray="6 6"/>
 

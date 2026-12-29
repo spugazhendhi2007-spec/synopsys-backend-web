@@ -373,16 +373,16 @@ export function RegisterPage() {
 
                   {/* UPI QR Block */}
                   <div className="pt-5 text-center">
-                    <div className={`mx-auto w-44 h-44 sm:w-48 sm:h-48 rounded-2xl border flex flex-col items-center justify-center p-4 overflow-hidden relative ${
+                    <div className={`mx-auto rounded-2xl border flex flex-col items-center justify-center overflow-hidden relative ${
                       WORKSHOP.registration.upiQrImageUrl
-                        ? 'border-[#120F1A]/12 bg-[#F7F6FA]'
-                        : 'border-dashed border-[#5A2982]/35 bg-[#F6F2FB]'
+                        ? 'w-56 sm:w-64 aspect-[3/4] border-[#120F1A]/12 bg-white p-1.5 shadow-[0_8px_24px_rgba(25,13,42,0.08)]'
+                        : 'w-44 h-44 sm:w-48 sm:h-48 border-dashed border-[#5A2982]/35 bg-[#F6F2FB] p-4'
                     }`}>
                       {WORKSHOP.registration.upiQrImageUrl ? (
                         <img
                           src={WORKSHOP.registration.upiQrImageUrl}
-                          alt={`Official UPI QR code to pay ${formatINR(eventFee)}`}
-                          className="w-full h-full object-contain"
+                          alt={`Official UPI QR code for ${WORKSHOP.registration.upiPayeeName} (${WORKSHOP.registration.upiId}) to pay ${formatINR(eventFee)}`}
+                          className="w-full h-full object-contain rounded-xl"
                         />
                       ) : (
                         <>

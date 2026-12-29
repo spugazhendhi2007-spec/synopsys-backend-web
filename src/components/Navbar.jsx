@@ -177,9 +177,9 @@ export function Navbar({ scrollProgress = 0 }) {
           data-refract
           data-chromatic="false"
           data-blur="0"
-          data-saturate="140"
-          data-bezel={menuOpen ? '12' : '16'}
-          data-scale={menuOpen ? '8' : '22'}
+          data-saturate="150"
+          data-bezel={menuOpen ? '20' : '16'}
+          data-scale={menuOpen ? '28' : '22'}
           className={`${
             overDark ? 'lg-header-clear-dark' : 'lg-header-clear'
           } ${menuOpen ? 'is-menu-open' : ''} rounded-[30px] px-3 py-2 sm:px-4 transition-[background,color,box-shadow] duration-200 ${
@@ -335,10 +335,10 @@ export function Navbar({ scrollProgress = 0 }) {
                             overDark
                               ? isSelected
                                 ? 'nav-mobile-active-dark text-white font-semibold focus-visible:outline-white'
-                                : 'text-white/92 font-medium hover:bg-white/10 focus-visible:outline-white'
+                                : 'nav-mobile-item-dark text-white/95 font-medium hover:bg-white/16 focus-visible:outline-white'
                               : isSelected
                               ? 'nav-mobile-active text-[#120F1A] font-semibold focus-visible:outline-[#5A2982]'
-                              : 'text-[#1B1626] font-medium hover:bg-white/35 focus-visible:outline-[#5A2982]'
+                              : 'nav-mobile-item text-[#120F1A] font-medium hover:bg-white/65 focus-visible:outline-[#5A2982]'
                           }`}
                         >
                           <span>{link.label}</span>
