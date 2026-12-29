@@ -65,15 +65,58 @@ export const WORKSHOP = {
   },
 
   registration: {
-    // Configure Supabase via .env.local (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY).
+    // Configure Supabase via .env.local (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY or VITE_SUPABASE_PUBLISHABLE_KEY).
     // See supabase/README.md for 5-step setup. No Google Apps Script / Sheets used.
     consentVersion: 'v1.0-2027',
-    // Official payment details matching public/assets/payment-qr.jpeg
-    upiId: 'u66991302@okaxis',
-    upiPayeeName: 'R.udhaya',
-    upiQrImageUrl: './assets/payment-qr.jpeg',
+    // Base64-encoded payment details — decoded strictly in browser memory ONLY after all 3 consent boxes are checked.
+    // Prevents automated web scrapers from harvesting the QR path, payee name, or UPI ID from initial HTML.
+    upiIdEncoded: 'dTY2OTkxMzAyQG9rYXhpcw==',
+    upiPayeeNameEncoded: 'Ui51ZGhheWE=',
+    upiQrImageUrlEncoded: 'Li9hc3NldHMvcGF5bWVudC1xci5qcGVn',
     maxFileSizeMB: 5,
     statusLabel: 'Registrations open for Students, Faculty & Industry',
+    termsAndConditions: [
+      {
+        title: '1. Registration Confirmation',
+        body: 'Participation is confirmed only after successful registration and payment verification.',
+      },
+      {
+        title: '2. Non-Refundable Registration Fee',
+        body: 'The registration fee is non-refundable in cases of participant cancellation, absence, personal commitments or inability to attend the workshop, except where required by applicable law.',
+      },
+      {
+        title: '3. Payment Verification',
+        body: 'Participants must provide accurate transaction details and valid payment evidence. Duplicate or incorrect payments will be reviewed separately.',
+      },
+      {
+        title: '4. Participant Information',
+        body: 'All information provided during registration must be accurate and valid.',
+      },
+      {
+        title: '5. Attendance',
+        body: 'Participants must report at the specified time and follow the instructions provided by the organizing committee.',
+      },
+      {
+        title: '6. Certificates',
+        body: 'Certificates, where offered, will be issued subject to the applicable attendance and completion requirements.',
+      },
+      {
+        title: '7. Accommodation',
+        body: 'If available, accommodation is optional, separately charged and subject to its own cancellation policy.',
+      },
+      {
+        title: '8. Event Changes',
+        body: 'Any changes to the workshop schedule or venue will be communicated through official channels. If the workshop is cancelled by the organizers, the registration fee will be refunded.',
+      },
+      {
+        title: '9. Code of Conduct',
+        body: 'Participants must maintain professional conduct and comply with institutional rules.',
+      },
+      {
+        title: '10. Privacy',
+        body: 'Registration information will be handled in accordance with the published Privacy Policy.',
+      },
+    ],
   },
 
   heroStats: [

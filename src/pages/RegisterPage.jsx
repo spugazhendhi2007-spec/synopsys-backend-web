@@ -14,8 +14,12 @@ import {
   ExternalLink,
   BedDouble,
   ShieldCheck,
+  Lock,
+  Unlock,
+  FileText,
 } from 'lucide-react';
 import { WORKSHOP, formatINR } from '../data/workshop';
+import { decodeContact } from '../data/institution';
 import { RegistrationPass } from '../components/RegistrationPass';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { calculateStayPeriods, ACCOMMODATION_RATE_PER_24H } from '../lib/accommodation';
@@ -67,7 +71,9 @@ export function RegisterPage() {
     accommodationCheckIn: DEFAULT_CHECK_IN,
     accommodationCheckOut: DEFAULT_CHECK_OUT,
     upiUtr: '',
-    consentAccepted: false,
+    acceptTerms: false,
+    acceptRefund: false,
+    acceptAccuracy: false,
   });
 
   const [proofFile, setProofFile] = useState(null);
@@ -77,6 +83,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   const eventFee = eventStatus?.eventFeeInr ?? WORKSHOP.fees.base;
   const accommodationEnabled = eventStatus?.accommodationEnabled ?? true;
@@ -86,11 +93,28 @@ export function RegisterPage() {
     ? calculateStayPeriods(form.accommodationCheckIn, form.accommodationCheckOut)
     : { valid: true, hours: 0, periods: 0, estimatedFee: 0, error: '' };
 
-  const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
-    WORKSHOP.registration.upiId
-  )}&pn=${encodeURIComponent(WORKSHOP.registration.upiPayeeName)}&am=${eventFee}&cu=INR&tn=${encodeURIComponent(
-    'SIET Synopsys Backend Workshop'
-  )}`;
+  const checkedCount =
+    Number(form.acceptTerms) + Number(form.acceptRefund) + Number(form.acceptAccuracy);
+  const qrUnlocked = checkedCount === 3;
+
+  // Strictly decode QR URL, Payee, and UPI ID ONLY after all 3 mandatory checkboxes are ticked (anti-scraper)
+  const unlockedUpiId = qrUnlocked ? decodeContact(WORKSHOP.registration.upiIdEncoded) : '';
+  const unlockedPayee = qrUnlocked ? decodeContact(WORKSHOP.registration.upiPayeeNameEncoded) : '';
+  const unlockedQrUrl = qrUnlocked ? decodeContact(WORKSHOP.registration.upiQrImageUrlEncoded) : '';
+  const upiDeepLink = qrUnlocked
+    ? `upi://pay?pa=${encodeURIComponent(unlockedUpiId)}&pn=${encodeURIComponent(
+        unlockedPayee
+      )}&am=${eventFee}&cu=INR&tn=${encodeURIComponent('SIET Synopsys Backend Workshop')}`
+    : '';
+
+  useEffect(() => {
+    if (!termsOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setTermsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [termsOpen]);
 
   useEffect(() => {
     let active = true;
@@ -159,8 +183,9 @@ export function RegisterPage() {
   };
 
   const handleCopyUpi = async () => {
+    if (!qrUnlocked || !unlockedUpiId) return;
     try {
-      await navigator.clipboard.writeText(WORKSHOP.registration.upiId);
+      await navigator.clipboard.writeText(unlockedUpiId);
       setCopiedUpi(true);
       setTimeout(() => setCopiedUpi(false), 1800);
     } catch {
@@ -226,8 +251,8 @@ export function RegisterPage() {
     if (!proofFile) {
       next.screenshot = 'Attach your UPI payment screenshot for verification.';
     }
-    if (!form.consentAccepted) {
-      next.consentAccepted = 'Please confirm the registration and payment verification terms.';
+    if (!qrUnlocked) {
+      next.consentAccepted = 'Check all 3 acknowledgements to unlock payment QR and complete registration.';
     }
     setErrors(next);
     return next;
@@ -371,59 +396,140 @@ export function RegisterPage() {
                     </span>
                   </div>
 
-                  {/* UPI QR Block */}
-                  <div className="pt-5 text-center">
-                    <div className={`mx-auto rounded-2xl border flex flex-col items-center justify-center overflow-hidden relative ${
-                      WORKSHOP.registration.upiQrImageUrl
-                        ? 'w-56 sm:w-64 aspect-[3/4] border-[#120F1A]/12 bg-white p-1.5 shadow-[0_8px_24px_rgba(25,13,42,0.08)]'
-                        : 'w-44 h-44 sm:w-48 sm:h-48 border-dashed border-[#5A2982]/35 bg-[#F6F2FB] p-4'
-                    }`}>
-                      {WORKSHOP.registration.upiQrImageUrl ? (
-                        <img
-                          src={WORKSHOP.registration.upiQrImageUrl}
-                          alt={`Official UPI QR code for ${WORKSHOP.registration.upiPayeeName} (${WORKSHOP.registration.upiId}) to pay ${formatINR(eventFee)}`}
-                          className="w-full h-full object-contain rounded-xl"
+                  {/* Anti-scraper Consent-Gated UPI QR Block */}
+                  <div className="pt-5">
+                    {!qrUnlocked ? (
+                      <div className="rounded-2xl border border-dashed border-[#5A2982]/35 bg-[#F8F5FC] p-5 text-center">
+                        <div className="mx-auto h-12 w-12 rounded-2xl bg-white border border-[#5A2982]/20 shadow-[0_6px_16px_rgba(90,41,130,0.08)] flex items-center justify-center text-[#5A2982]">
+                          <Lock className="w-5 h-5" />
+                        </div>
+                        <div className="font-display text-[1rem] font-semibold text-[#120F1A] mt-3">
+                          Payment QR locked
+                        </div>
+                        <p className="text-[0.8rem] text-[#5A5368] mt-1 leading-relaxed">
+                          Confirm all 3 checkboxes below to reveal the UPI QR code and payment ID.
+                        </p>
+                        <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-white border border-[#5A2982]/20 px-3 py-1 text-[0.74rem] font-semibold text-[#5A2982] tabular-nums">
+                          {checkedCount} / 3 confirmed
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center">
+                        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] border border-[#ABEFC6] px-3 py-1 text-[0.74rem] font-semibold text-[#067647]">
+                          <Unlock className="w-3.5 h-3.5" />
+                          Payment details unlocked
+                        </div>
+                        <div className="mx-auto w-56 sm:w-64 aspect-[3/4] rounded-2xl border border-[#120F1A]/12 bg-white p-1.5 shadow-[0_8px_24px_rgba(25,13,42,0.08)] flex items-center justify-center overflow-hidden">
+                          {unlockedQrUrl ? (
+                            <img
+                              src={unlockedQrUrl}
+                              alt={`Verified UPI QR code to pay ${formatINR(eventFee)}`}
+                              className="w-full h-full object-contain rounded-xl"
+                            />
+                          ) : (
+                            <QrCode className="w-16 h-16 text-[#5A2982]" strokeWidth={1.35} />
+                          )}
+                        </div>
+
+                        <div className="mt-3.5 text-[0.82rem] text-[#5A5368]">
+                          Payee: <span className="font-semibold text-[#120F1A]">{unlockedPayee}</span>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#120F1A]/12 bg-[#F7F6FA] px-3.5 py-2.5">
+                          <span className="font-mono-code text-[0.84rem] text-[#120F1A] truncate">
+                            {unlockedUpiId}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleCopyUpi}
+                            className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
+                          >
+                            {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            {copiedUpi ? 'Copied' : 'Copy UPI ID'}
+                          </button>
+                        </div>
+
+                        <a
+                          href={upiDeepLink}
+                          className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
+                        >
+                          Open UPI app ({formatINR(eventFee)})
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    )}
+
+                    {/* 3 Mandatory Acknowledgements to unlock QR & enable submit */}
+                    <div id="field-consentAccepted" tabIndex={-1} className="mt-5 pt-4 border-t border-[#120F1A]/10 space-y-3 text-left">
+                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={form.acceptTerms}
+                          onChange={(e) => {
+                            updateField('acceptTerms', e.target.checked);
+                            setErrors((prev) => ({ ...prev, consentAccepted: '' }));
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded accent-[#5A2982] shrink-0"
                         />
-                      ) : (
-                        <>
-                          <div aria-hidden="true" className="absolute inset-0 silicon-grid-light opacity-70 pointer-events-none" />
-                          <QrCode className="relative z-10 w-16 h-16 text-[#5A2982]" strokeWidth={1.35} />
-                          <div className="relative z-10 text-[0.76rem] font-semibold text-[#120F1A] mt-2">
-                            Payment QR · Placeholder
-                          </div>
-                          <div className="relative z-10 text-[0.68rem] text-[#5A5368] mt-0.5 leading-snug">
-                            Drop verified QR at<br />
-                            <span className="font-mono-code text-[#5A2982]">public/assets/upi-qr.png</span>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                        <span className="text-[0.8rem] leading-snug text-[#393446]">
+                          I have read and agree to the{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setTermsOpen(true);
+                            }}
+                            className="font-semibold text-[#5A2982] underline underline-offset-2 hover:text-[#361751] inline"
+                          >
+                            Terms and Conditions
+                          </button>
+                          .
+                        </span>
+                      </label>
 
-                    <div className="mt-3.5 text-[0.82rem] text-[#5A5368]">
-                      Payee: <span className="font-semibold text-[#120F1A]">{WORKSHOP.registration.upiPayeeName}</span>
-                    </div>
+                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={form.acceptRefund}
+                          onChange={(e) => {
+                            updateField('acceptRefund', e.target.checked);
+                            setErrors((prev) => ({ ...prev, consentAccepted: '' }));
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded accent-[#5A2982] shrink-0"
+                        />
+                        <span className="text-[0.8rem] leading-snug text-[#393446]">
+                          I understand the registration fee is <strong>non-refundable</strong> if I cancel or fail to attend, except where required by law.
+                        </span>
+                      </label>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#120F1A]/12 bg-[#F7F6FA] px-3.5 py-2.5">
-                      <span className="font-mono-code text-[0.84rem] text-[#120F1A] truncate">
-                        {WORKSHOP.registration.upiId}
-                      </span>
+                      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={form.acceptAccuracy}
+                          onChange={(e) => {
+                            updateField('acceptAccuracy', e.target.checked);
+                            setErrors((prev) => ({ ...prev, consentAccepted: '' }));
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded accent-[#5A2982] shrink-0"
+                        />
+                        <span className="text-[0.8rem] leading-snug text-[#393446]">
+                          I confirm my details are accurate and I will submit valid {formatINR(eventFee)} payment proof.
+                        </span>
+                      </label>
+
                       <button
                         type="button"
-                        onClick={handleCopyUpi}
-                        className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
+                        onClick={() => setTermsOpen(true)}
+                        className="inline-flex items-center gap-1.5 text-[0.76rem] font-medium text-[#5A2982] hover:underline pt-0.5"
                       >
-                        {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        {copiedUpi ? 'Copied' : 'Copy UPI ID'}
+                        <FileText className="w-3.5 h-3.5" />
+                        Read all 10 workshop terms
                       </button>
-                    </div>
 
-                    <a
-                      href={upiDeepLink}
-                      className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
-                    >
-                      Open UPI app ({formatINR(eventFee)})
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+                      {errors.consentAccepted && (
+                        <p className="text-[0.78rem] text-[#B42318]">{errors.consentAccepted}</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -710,23 +816,25 @@ export function RegisterPage() {
                   {errors.screenshot && <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.screenshot}</p>}
                 </div>
 
-                {/* Consent */}
-                <div className="pt-2">
-                  <label className="flex items-start gap-3 cursor-pointer select-none">
-                    <input
-                      id="field-consentAccepted"
-                      type="checkbox"
-                      checked={form.consentAccepted}
-                      onChange={(e) => updateField('consentAccepted', e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded accent-[#5A2982] shrink-0"
-                    />
-                    <span className="text-[0.82rem] leading-relaxed text-[#484256]">
-                      I confirm my details and payment evidence are accurate. I understand the screenshot is verification evidence only — my seat is confirmed only after the organizing team verifies funds in the official account (terms {WORKSHOP.registration.consentVersion}).
-                    </span>
-                  </label>
-                  {errors.consentAccepted && (
-                    <p className="mt-1.5 text-[0.8rem] text-[#B42318]">{errors.consentAccepted}</p>
-                  )}
+                {/* Mirror status indicator (QR unlocks only after all 3 mandatory acknowledgements in the payment card) */}
+                <div className={`rounded-2xl border px-4 py-3 text-[0.8rem] flex items-center justify-between gap-2 ${
+                  qrUnlocked
+                    ? 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+                    : 'border-[#5A2982]/20 bg-[#F8F5FC] text-[#484256]'
+                }`}>
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    {qrUnlocked ? <Unlock className="w-4 h-4 shrink-0" /> : <Lock className="w-4 h-4 shrink-0 text-[#5A2982]" />}
+                    {qrUnlocked
+                      ? `Terms & non-refundable policy accepted (${WORKSHOP.registration.consentVersion})`
+                      : `Accept all 3 terms in the payment panel to unlock QR (${checkedCount}/3)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTermsOpen(true)}
+                    className="font-semibold underline shrink-0"
+                  >
+                    Terms
+                  </button>
                 </div>
 
                 {submitError && (
@@ -760,6 +868,69 @@ export function RegisterPage() {
           </form>
         )}
       </div>
+
+      {/* Terms & Conditions Modal (10 complete workshop clauses) */}
+      {termsOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#0F0818]/60"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workshop Registration Terms and Conditions"
+          onClick={() => setTermsOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-xl max-h-[86vh] rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#120F1A]/12 shadow-[0_30px_80px_rgba(12,6,20,0.38)] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#120F1A]/10 flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <h3 className="font-display text-[1.1rem] font-semibold text-[#120F1A]">
+                  Workshop Registration – Terms and Conditions
+                </h3>
+                <p className="text-[0.76rem] text-[#5A5368] mt-0.5">
+                  Version {WORKSHOP.registration.consentVersion} · Please review before payment
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTermsOpen(false)}
+                aria-label="Close terms and conditions"
+                className="h-9 w-9 rounded-full flex items-center justify-center text-[#5A5368] hover:bg-black/5 hover:text-[#120F1A] transition-colors shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto space-y-4">
+              {WORKSHOP.registration.termsAndConditions.map((clause) => (
+                <div key={clause.title}>
+                  <h4 className="font-display text-[0.94rem] font-semibold text-[#120F1A]">
+                    {clause.title}
+                  </h4>
+                  <p className="text-[0.86rem] leading-relaxed text-[#484256] mt-1">
+                    {clause.body}
+                  </p>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-[#120F1A]/10 text-[0.8rem] text-[#5A5368]">
+                See full data handling practices on the{' '}
+                <Link to="/privacy-policy" className="font-semibold text-[#5A2982] underline">
+                  Privacy Policy
+                </Link>
+                .
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-[#120F1A]/10 bg-[#F7F6FA] flex items-center justify-end gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTermsOpen(false)}
+                className="btn-primary-violet px-6 py-2.5 text-[0.88rem]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
