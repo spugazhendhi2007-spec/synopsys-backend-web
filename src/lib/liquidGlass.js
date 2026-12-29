@@ -126,9 +126,9 @@ function filterFor(el, useChromatic) {
     filter.id = el.dataset.lgFilter;
     filter.dataset.chromatic = String(useChromatic);
     // Generous padding prevents edge-clipping tears at high refraction scales
-    filter.setAttribute('x', '-6%');
+    filter.setAttribute('x', '-10%');
     filter.setAttribute('y', '-30%');
-    filter.setAttribute('width', '112%');
+    filter.setAttribute('width', '120%');
     filter.setAttribute('height', '160%');
     filter.setAttribute('filterUnits', 'objectBoundingBox');
     filter.setAttribute('primitiveUnits', 'userSpaceOnUse');

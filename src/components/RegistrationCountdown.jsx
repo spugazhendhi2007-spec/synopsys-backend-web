@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Clock } from 'lucide-react';
 import { formatDateTimeIST } from '../lib/accommodation';
 
 function splitRemaining(targetMs) {
@@ -13,7 +12,7 @@ function splitRemaining(targetMs) {
 }
 
 /**
- * Backend-driven registration countdown (Blueprint §5).
+ * Editorial, backend-driven registration countdown (Blueprint §5).
  * Always reflects actual status & deadline from getPublicEventStatus() — never hardcoded.
  */
 export function RegistrationCountdown({ status }) {
@@ -31,22 +30,25 @@ export function RegistrationCountdown({ status }) {
   const targetMs = targetIso ? new Date(targetIso).getTime() : NaN;
   const hasValidTarget = Number.isFinite(targetMs);
 
-  // Force recompute using tick
   void tick;
   const rem = hasValidTarget ? splitRemaining(targetMs) : null;
 
   if (state === 'full') {
     return (
-      <div className="inline-flex items-center gap-2.5 rounded-2xl bg-[#FEF3F2] border border-[#FECDCA] px-4 py-2.5 text-[0.86rem] font-semibold text-[#912018]">
-        Registration Full · {status.occupiedSeats}/{status.seatCapacity} seats filled
+      <div className="inline-flex items-center gap-2.5 text-[0.9rem] font-medium text-[#912018]">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#B42318] shrink-0" />
+        <span>
+          Registration full · {status.occupiedSeats}/{status.seatCapacity} seats filled
+        </span>
       </div>
     );
   }
 
   if (state === 'closed_manual' || state === 'closed_deadline' || (state === 'open' && rem && rem.diff === 0)) {
     return (
-      <div className="inline-flex items-center gap-2.5 rounded-2xl bg-[#FEF3F2] border border-[#FECDCA] px-4 py-2.5 text-[0.86rem] font-semibold text-[#912018]">
-        {status.closedReason || 'Registration Closed'}
+      <div className="inline-flex items-center gap-2.5 text-[0.9rem] font-medium text-[#912018]">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#B42318] shrink-0" />
+        <span>{status.closedReason || 'Registration closed'}</span>
       </div>
     );
   }
@@ -56,31 +58,57 @@ export function RegistrationCountdown({ status }) {
   const pad = (n) => String(n).padStart(2, '0');
   const label = state === 'scheduled' ? 'Registration opens in' : 'Registration closes in';
 
+  const units = [
+    { value: pad(rem.days), label: 'days', accent: false },
+    { value: pad(rem.hours), label: 'hours', accent: false },
+    { value: pad(rem.minutes), label: 'min', accent: false },
+    { value: pad(rem.seconds), label: 'sec', accent: true },
+  ];
+
   return (
-    <div className="inline-flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 rounded-2xl bg-white/88 border border-[#120F1A]/10 px-4 py-3 shadow-[0_6px_18px_rgba(20,10,36,0.06)]">
-      <div className="flex items-center gap-2 text-[0.78rem] font-medium text-[#5A2982]">
-        <Clock className="w-4 h-4 shrink-0" />
-        <span>{label}</span>
-      </div>
-      <div className="flex items-center gap-1.5 font-mono-code text-[#120F1A] tabular-nums" aria-live="off">
-        {[
-          { v: pad(rem.days), u: 'd' },
-          { v: pad(rem.hours), u: 'h' },
-          { v: pad(rem.minutes), u: 'm' },
-          { v: pad(rem.seconds), u: 's' },
-        ].map((unit, idx) => (
-          <span key={unit.u} className="inline-flex items-baseline gap-0.5">
-            <span className="rounded-lg bg-[#F2ECF8] text-[#3A1959] px-2 py-1 text-[0.88rem] font-semibold leading-none">
-              {unit.v}
-            </span>
-            <span className="text-[0.7rem] text-[#686178] mr-0.5">{unit.u}</span>
-            {idx < 3 && <span className="text-[#9A91AB] text-[0.8rem] mr-0.5">:</span>}
+    <div className="inline-flex flex-col gap-3 max-w-full" aria-live="off">
+      {/* Quiet metadata line: live pulse + plain label + exact IST deadline */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8rem] sm:text-[0.84rem]">
+        <span className="inline-flex items-center gap-2 font-medium text-[#5A2982]">
+          <span aria-hidden="true" className="relative flex h-2 w-2 shrink-0">
+            <span className="countdown-live-dot absolute inset-0 rounded-full bg-[#7138A3]" />
+            <span className="relative h-2 w-2 rounded-full bg-[#5A2982]" />
           </span>
+          {label}
+        </span>
+        <span aria-hidden="true" className="text-[#120F1A]/25 hidden min-[400px]:inline">
+          ·
+        </span>
+        <span className="text-[#5A5368]">{formatDateTimeIST(targetIso)} IST</span>
+      </div>
+
+      {/* Architectural optical numeral readout — zero box clutter, hairline vertical rules */}
+      <div className="inline-flex items-stretch">
+        {units.map((unit, idx) => (
+          <div key={unit.label} className="flex items-stretch">
+            <div
+              className={`flex flex-col min-w-[3.1rem] sm:min-w-[3.85rem] ${
+                idx === 0 ? 'pr-4 sm:pr-5' : idx === units.length - 1 ? 'pl-4 sm:pl-5' : 'px-4 sm:px-5'
+              }`}
+            >
+              <span
+                key={unit.accent ? unit.value : undefined}
+                className={`font-display text-[clamp(1.75rem,3.1vw,2.35rem)] font-semibold leading-none tracking-[-0.045em] tabular-nums ${
+                  unit.accent ? 'text-[#5A2982] countdown-digit-tick' : 'text-[#120F1A]'
+                }`}
+              >
+                {unit.value}
+              </span>
+              <span className="mt-1.5 text-[0.72rem] sm:text-[0.75rem] font-medium text-[#5A5368] leading-none">
+                {unit.label}
+              </span>
+            </div>
+            {idx < units.length - 1 && (
+              <span aria-hidden="true" className="w-px self-stretch my-0.5 bg-[#120F1A]/12" />
+            )}
+          </div>
         ))}
       </div>
-      <span className="text-[0.74rem] text-[#5A5368] sm:border-l sm:border-[#120F1A]/10 sm:pl-3">
-        {formatDateTimeIST(targetIso)} IST
-      </span>
     </div>
   );
 }

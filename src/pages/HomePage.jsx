@@ -226,7 +226,7 @@ export function HomePage({ onScrollProgress }) {
             </div>
 
             {eventStatus && (
-              <div className="hero-fact mt-6">
+              <div className="hero-fact mt-8 sm:mt-9 pt-6 border-t border-[#120F1A]/10 max-w-md">
                 <RegistrationCountdown status={eventStatus} />
               </div>
             )}
