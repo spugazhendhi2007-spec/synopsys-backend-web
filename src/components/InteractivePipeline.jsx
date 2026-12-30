@@ -1,17 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
-import { WORKSHOP } from '../data/workshop';
 import { SiliconScrollStage } from './SiliconScrollStage';
-
-const TOTAL_FRAMES = WORKSHOP.pipelineFrames.count; // 300 frames (30 fps x 10 s)
 
 const STORY_BEATS = [
   {
     id: 'intro',
     shell: 'dc_shell · icc2_shell',
     title: 'RTL to routed silicon.',
-    subtitle: 'Scroll through 300 frames of backend chip implementation.',
+    subtitle: 'Scroll through the complete backend chip implementation flow.',
     align: 'center',
     start: 0.0,
     peakStart: 0.0,
@@ -75,20 +72,20 @@ function computeBeatOpacity(p, beat) {
 }
 
 /**
- * Full-screen Apple / Zenith-style sticky scroll storytelling stage.
- * - Container: 400vh scroll track on seamless #090911 (eye-dropped exact video edge color).
- * - Viewport: sticky top-0 h-screen w-full canvas scrubbing 300 real WebP frames smoothly.
+ * Full-screen Apple-style sticky scroll storytelling stage.
+ * - Container: 380vh / 420vh scroll track on seamless #090911 (eye-dropped video corner color).
+ * - Viewport: sticky top-0 h-[100dvh] w-full canvas scrubbing smoothly with scroll.
+ * - Clean minimal scrub hairline with NO frame count readout.
  */
 export function InteractivePipeline() {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const progressBarRef = useRef(null);
-  const frameReadoutRef = useRef(null);
   const beatRefs = useRef({});
-  const [loadPct, setLoadPct] = useState(0);
+  const [hasFirstFrame, setHasFirstFrame] = useState(false);
 
   const handleLoadProgress = useCallback((ratio) => {
-    setLoadPct((prev) => Math.max(prev, Math.round(ratio * 100)));
+    if (ratio > 0) setHasFirstFrame(true);
   }, []);
 
   useEffect(() => {
@@ -106,10 +103,6 @@ export function InteractivePipeline() {
 
       if (progressBarRef.current) {
         progressBarRef.current.style.transform = `scaleX(${p})`;
-      }
-      if (frameReadoutRef.current) {
-        const f = String(Math.min(TOTAL_FRAMES, Math.max(1, Math.round(p * (TOTAL_FRAMES - 1)) + 1))).padStart(3, '0');
-        frameReadoutRef.current.textContent = `${f} / ${TOTAL_FRAMES}`;
       }
 
       STORY_BEATS.forEach((beat) => {
@@ -137,8 +130,6 @@ export function InteractivePipeline() {
     };
   }, []);
 
-  const showSpinner = loadPct < 10;
-
   return (
     <section
       id="pipeline"
@@ -146,9 +137,9 @@ export function InteractivePipeline() {
       ref={sectionRef}
       className="relative h-[380vh] sm:h-[420vh] bg-[#090911] text-white"
     >
-      {/* Full-screen sticky viewport */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#090911]">
-        {/* Full-bleed seamless 300-frame HTML5 canvas */}
+      {/* Full-screen sticky viewport (dvh prevents mobile URL-bar jump) */}
+      <div className="sticky top-0 h-screen supports-[height:100dvh]:h-[100dvh] w-full overflow-hidden bg-[#090911]">
+        {/* Full-bleed seamless HTML5 canvas */}
         <div className="absolute inset-0">
           <SiliconScrollStage ref={stageRef} onLoadProgress={handleLoadProgress} />
         </div>
@@ -165,20 +156,18 @@ export function InteractivePipeline() {
           style={{ background: 'linear-gradient(to top, rgba(9,9,17,0.9), transparent)' }}
         />
 
-        {/* Subtle preload spinner (disappears as soon as initial keyframes decode) */}
+        {/* Subtle preload spinner (clears immediately once the first keyframe decodes) */}
         <div
-          aria-hidden={!showSpinner}
-          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090911]/90 transition-opacity duration-400 z-30 ${
-            showSpinner ? 'opacity-100' : 'opacity-0'
+          aria-hidden={hasFirstFrame}
+          className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#090911]/85 transition-opacity duration-400 z-30 ${
+            hasFirstFrame ? 'opacity-0' : 'opacity-100'
           }`}
         >
           <Loader2 className="w-6 h-6 animate-spin text-[#C8A2EE]" />
-          <span className="font-mono-code text-[0.76rem] text-white/65 tabular-nums">
-            Loading sequence · {loadPct}%
-          </span>
+          <span className="text-[0.78rem] text-white/65">Preparing sequence...</span>
         </div>
 
-        {/* Scroll-linked story overlays (fade & slide smoothly with scroll progress) */}
+        {/* Scroll-linked story overlays */}
         <div className="pointer-events-none absolute inset-0 z-20 mx-auto max-w-6xl px-6 sm:px-10">
           {STORY_BEATS.map((beat) => {
             const posClass =
@@ -186,7 +175,7 @@ export function InteractivePipeline() {
                 ? 'inset-x-6 sm:inset-x-10 bottom-32 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 text-left sm:max-w-md'
                 : beat.align === 'right'
                 ? 'inset-x-6 sm:inset-x-auto sm:right-10 bottom-32 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 text-left sm:text-right sm:max-w-md'
-                : 'inset-x-6 sm:inset-x-10 top-1/2 -translate-y-1/2 text-center flex flex-col items-center';
+                : 'inset-x-6 sm:inset-x-10 bottom-32 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 text-center flex flex-col items-center';
 
             return (
               <div key={beat.id} className={`pointer-events-none absolute ${posClass}`}>
@@ -197,7 +186,6 @@ export function InteractivePipeline() {
                   style={{ opacity: beat.id === 'intro' ? 1 : 0, willChange: 'transform, opacity' }}
                   className={`relative ${beat.align === 'center' ? 'flex flex-col items-center px-6 py-5' : 'py-2'}`}
                 >
-                  {/* Soft invisible radial scrim strictly behind text for cinema-grade legibility over bright metal routes */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10"
@@ -230,22 +218,14 @@ export function InteractivePipeline() {
           })}
         </div>
 
-        {/* Minimal hairline scrub track + frame readout tucked cleanly above mobile sticky Register bar */}
+        {/* Minimal hairline scrub track (no frame counter) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-24 md:bottom-7 z-20 mx-auto max-w-6xl px-6 sm:px-10">
-          <div className="flex items-center gap-4">
-            <div className="h-[2px] flex-1 rounded-full bg-white/14 overflow-hidden">
-              <div
-                ref={progressBarRef}
-                className="h-full origin-left bg-gradient-to-r from-[#7138A3] via-[#C8A2EE] to-white"
-                style={{ transform: 'scaleX(0)' }}
-              />
-            </div>
-            <span
-              ref={frameReadoutRef}
-              className="font-mono-code text-[0.72rem] text-white/60 tabular-nums whitespace-nowrap"
-            >
-              001 / {TOTAL_FRAMES}
-            </span>
+          <div className="h-[2px] w-full rounded-full bg-white/14 overflow-hidden">
+            <div
+              ref={progressBarRef}
+              className="h-full origin-left bg-gradient-to-r from-[#7138A3] via-[#C8A2EE] to-white"
+              style={{ transform: 'scaleX(0)' }}
+            />
           </div>
         </div>
       </div>

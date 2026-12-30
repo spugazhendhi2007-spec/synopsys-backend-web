@@ -3,6 +3,8 @@ import { WORKSHOP } from '../data/workshop';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const VIDEO_BG = '#090911'; // Eye-dropped exact corner pixel color of frame_0001.webp
+const START_FRAME = 15; // Skips empty near-black fade-in frames so silicon die appears immediately
+const MAX_CONCURRENT = 8; // Keeps mobile networks smooth instead of flooding 300 simultaneous requests
 
 function resolveFrameUrl(cfg, index1Based) {
   const num = String(index1Based).padStart(cfg.pad, '0');
@@ -12,10 +14,10 @@ function resolveFrameUrl(cfg, index1Based) {
 }
 
 /**
- * Full-screen seamless 300-frame (30 fps x 10 s) HTML5 Canvas image sequence scrubber.
+ * Full-screen seamless HTML5 Canvas image sequence scrubber.
  * - Matches exact video background color (#090911) so frame edges vanish seamlessly.
- * - Uses smooth rAF interpolation (lerp) so scrolling feels buttery with zero stutter.
- * - Desktop: smart full-bleed cover framing; Mobile portrait: contain fit so full chip stays visible.
+ * - Prioritized concurrency queue loads keyframes first, then frames nearest the scroll position.
+ * - Smooth rAF interpolation (lerp) so scrolling feels buttery on both mobile and desktop.
  */
 export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
   { onLoadProgress, className = '' },
@@ -28,6 +30,7 @@ export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
   const lastDrawnIdxRef = useRef(-1);
   const rafRef = useRef(0);
   const cfg = WORKSHOP.pipelineFrames;
+  const effectiveCount = Math.max(1, cfg.count - START_FRAME + 1);
 
   const findNearestLoaded = (targetIdx) => {
     const imgs = imagesRef.current;
@@ -79,7 +82,7 @@ export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
     let dx = 0;
     let dy = 0;
 
-    // Portrait phones use contain fit so entire chip is framed; landscape/desktop blends seamlessly full-bleed
+    // Portrait phones use contain fit positioned slightly higher so story text sits cleanly beneath
     const useContain = cr < 1.15;
     if (useContain) {
       if (ir > cr) {
@@ -90,9 +93,8 @@ export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
         dw = h * ir;
       }
       dx = (w - dw) / 2;
-      dy = (h - dh) / 2;
+      dy = (h - dh) * 0.36;
     } else {
-      // Gentle cover with slight vertical centering so chip stays balanced inside full screen
       if (ir > cr) {
         dh = h;
         dw = h * ir;
@@ -119,46 +121,73 @@ export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
   }));
 
   useEffect(() => {
-    const total = cfg.count;
+    const total = effectiveCount;
     const slots = new Array(total);
     imagesRef.current = slots;
+    const queued = new Uint8Array(total);
     let cancelled = false;
     let loadedCount = 0;
+    let activeLoads = 0;
+    const keyframeQueue = [];
+    const fillQueue = [];
 
-    const notify = () => {
-      if (cancelled || !onLoadProgress) return;
-      onLoadProgress(Math.min(1, loadedCount / total));
-    };
+    // Pass 1: every 10th frame first for immediate full-range scrubbing
+    keyframeQueue.push(0);
+    for (let i = 10; i < total; i += 10) keyframeQueue.push(i);
+    if (total > 1) keyframeQueue.push(total - 1);
 
-    const loadIndex = (i) => {
-      if (cancelled || slots[i]) return;
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = resolveFrameUrl(cfg, i + 1);
-      const onDone = () => {
-        if (cancelled) return;
-        loadedCount += 1;
-        // Re-paint immediately when key frames or currently requested frame finish loading
-        const desiredIdx = Math.round(currentProgressRef.current * (total - 1));
-        if (i === 0 || Math.abs(i - desiredIdx) <= 12 || lastDrawnIdxRef.current === -1) {
-          paintFrame(true);
+    // Pass 2: remaining frames
+    for (let i = 0; i < total; i++) {
+      if (i !== 0 && i !== total - 1 && i % 10 !== 0) fillQueue.push(i);
+    }
+
+    const pickNextIndex = () => {
+      if (keyframeQueue.length > 0) return keyframeQueue.shift();
+      if (fillQueue.length === 0) return -1;
+      // Dynamically pick the frame closest to the user's current scroll position
+      const desired = Math.round(targetProgressRef.current * (total - 1));
+      let bestPos = 0;
+      let bestDist = Infinity;
+      for (let k = 0; k < fillQueue.length; k++) {
+        const d = Math.abs(fillQueue[k] - desired);
+        if (d < bestDist) {
+          bestDist = d;
+          bestPos = k;
         }
-        notify();
-      };
-      img.onload = onDone;
-      img.onerror = onDone;
-      slots[i] = img;
+      }
+      const [idx] = fillQueue.splice(bestPos, 1);
+      return idx;
     };
 
-    // Pass 1: Frame 1 + coarse keyframes every 10 frames for fast initial reveal
-    loadIndex(0);
-    for (let i = 10; i < total; i += 10) loadIndex(i);
-    loadIndex(total - 1);
+    const pump = () => {
+      while (!cancelled && activeLoads < MAX_CONCURRENT) {
+        const idx = pickNextIndex();
+        if (idx < 0) break;
+        if (queued[idx]) continue;
+        queued[idx] = 1;
+        activeLoads += 1;
 
-    // Pass 2: Stream all remaining frames gently after initial paint
-    const streamTimer = window.setTimeout(() => {
-      for (let i = 0; i < total; i++) loadIndex(i);
-    }, 80);
+        const img = new Image();
+        img.decoding = 'async';
+        const onDone = () => {
+          if (cancelled) return;
+          activeLoads -= 1;
+          loadedCount += 1;
+          const desiredIdx = Math.round(currentProgressRef.current * (total - 1));
+          if (idx === 0 || lastDrawnIdxRef.current === -1 || Math.abs(idx - desiredIdx) <= 8) {
+            paintFrame(true);
+          }
+          if (onLoadProgress) onLoadProgress(Math.min(1, loadedCount / total));
+          pump();
+        };
+        img.onload = onDone;
+        img.onerror = onDone;
+        img.src = resolveFrameUrl(cfg, idx + START_FRAME);
+        slots[idx] = img;
+      }
+    };
+
+    pump();
 
     // Smooth rAF lerp loop so frame transitions glide effortlessly on scroll
     const tick = () => {
@@ -180,11 +209,10 @@ export const SiliconScrollStage = forwardRef(function SiliconScrollStage(
 
     return () => {
       cancelled = true;
-      window.clearTimeout(streamTimer);
       window.cancelAnimationFrame(rafRef.current);
       window.removeEventListener('resize', onResize);
     };
-  }, [cfg.basePath, cfg.prefix, cfg.ext, cfg.count, cfg.pad]);
+  }, [cfg.basePath, cfg.prefix, cfg.ext, cfg.count, cfg.pad, effectiveCount]);
 
   return (
     <canvas

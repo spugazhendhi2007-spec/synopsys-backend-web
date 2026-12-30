@@ -91,7 +91,7 @@ export function HomePage({ onScrollProgress }) {
 
           if (isDesktop) {
             heroTl.from('.hero-wafer-img', { scale: 1.07, x: 22, duration: 1.0, ease: 'power2.out' }, 0);
-            // Scrubbed parallax on desktop full-bleed wafer only
+            // Scrubbed parallax on full-bleed wafer
             gsap.to('.hero-wafer-img', {
               yPercent: 12,
               scale: 1.04,
@@ -104,8 +104,7 @@ export function HomePage({ onScrollProgress }) {
               },
             });
           } else {
-            // Subtle crisp reveal for the dedicated mobile wafer frame
-            heroTl.from('.hero-mobile-wafer', { y: 18, scale: 0.985, duration: 0.65, ease: 'power3.out', clearProps: 'transform' }, '-=0.28');
+            heroTl.from('.hero-wafer-img', { scale: 1.06, duration: 0.85, ease: 'power2.out' }, 0);
           }
 
           // 2. Scrubbed cinematic zoom/parallax (scale kept >= 1.08 so edges stay sealed on every screen)
@@ -162,26 +161,35 @@ export function HomePage({ onScrollProgress }) {
       {/* =================================================================
           SECTION 1: HERO OPENING (Silicon Wafer Macro + Space Grotesk Display)
          ================================================================= */}
-      <section className="hero-section relative sm:min-h-[96vh] flex flex-col justify-between pt-28 sm:pt-32 pb-10 sm:pb-14 bg-[#F7F6FA] overflow-hidden">
-        {/* Desktop full-bleed wafer backdrop (untouched PC composition) */}
+      <section className="hero-section relative min-h-[92svh] sm:min-h-[96vh] flex flex-col justify-between pt-28 sm:pt-32 pb-28 sm:pb-14 bg-[#F7F6FA] overflow-hidden">
+        {/* Full-bleed wafer backdrop across BOTH mobile and desktop */}
         <div
           aria-hidden="true"
-          className="hidden sm:block absolute inset-0 pointer-events-none select-none overflow-hidden"
+          className="absolute inset-0 pointer-events-none select-none overflow-hidden"
         >
           <img
             src={WORKSHOP.assets.heroWafer}
             alt=""
-            className="hero-wafer-img w-full h-full object-cover object-[72%_center] lg:object-[78%_center] will-change-transform"
+            className="hero-wafer-img w-full h-full object-cover object-[74%_24%] sm:object-[72%_center] lg:object-[78%_center] will-change-transform opacity-85 sm:opacity-100"
           />
+          {/* Mobile readability scrim: keeps the iridescent wafer visible right behind the text */}
           <div
-            className="absolute inset-0"
+            className="sm:hidden absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(247,246,250,0.82) 0%, rgba(247,246,250,0.68) 38%, rgba(247,246,250,0.62) 66%, rgba(247,246,250,0.96) 100%)',
+            }}
+          />
+          {/* Desktop directional scrim (untouched PC look) */}
+          <div
+            className="hidden sm:block absolute inset-0"
             style={{
               background:
                 'linear-gradient(92deg, rgba(247,246,250,0.97) 0%, rgba(247,246,250,0.91) 38%, rgba(247,246,250,0.3) 68%, rgba(247,246,250,0.04) 100%)',
             }}
           />
           <div
-            className="absolute inset-x-0 bottom-0 h-28"
+            className="hidden sm:block absolute inset-x-0 bottom-0 h-28"
             style={{
               background: 'linear-gradient(to top, rgba(247,246,250,0.98), transparent)',
             }}
@@ -226,19 +234,10 @@ export function HomePage({ onScrollProgress }) {
             </div>
 
             {eventStatus && (
-              <div className="hero-fact mt-8 sm:mt-9 pt-6 border-t border-[#120F1A]/10 max-w-md">
+              <div className="hero-fact mt-8 sm:mt-9 pt-6 border-t border-[#120F1A]/12 max-w-md">
                 <RegistrationCountdown status={eventStatus} />
               </div>
             )}
-          </div>
-
-          {/* Dedicated un-washed mobile wafer showcase (zero text over photo, full circular wafer framed) */}
-          <div className="sm:hidden hero-mobile-wafer mt-8 rounded-[22px] overflow-hidden border border-[#120F1A]/10 bg-[#ECEAF2] shadow-[0_18px_42px_rgba(35,15,53,0.12)]">
-            <img
-              src={WORKSHOP.assets.heroWafer}
-              alt="Circular silicon wafer catching subtle royal violet lithography reflections"
-              className="w-full aspect-[4/3] object-cover object-[86%_center] block"
-            />
           </div>
         </div>
 

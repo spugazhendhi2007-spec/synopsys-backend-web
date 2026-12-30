@@ -25,6 +25,7 @@ export function Navbar({ scrollProgress = 0 }) {
   const linkRefs = useRef({});
   const trackRef = useRef(null);
   const popoverRef = useRef(null);
+  const toggleBtnRef = useRef(null);
   const lockSpyUntilRef = useRef(0);
 
   const location = useLocation();
@@ -138,47 +139,55 @@ export function Navbar({ scrollProgress = 0 }) {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  // Scroll-lock & automatic close when user tries to scroll with mobile menu open
-  // (page never scrolls behind the open popover; first scroll/swipe closes it cleanly)
+  // Allow free scrolling while the mobile floating pills stay open; close on tap/click anywhere outside
   useEffect(() => {
     if (!menuOpen) return undefined;
 
-    const prevBodyOverflow = document.body.style.overflow;
-    const prevHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
+    let startX = 0;
+    let startY = 0;
+    let startedOutside = false;
 
-    let touchStartY = 0;
+    const isInsideMenu = (target) => {
+      if (!target) return false;
+      if (toggleBtnRef.current?.contains(target)) return true;
+      if (popoverRef.current?.contains(target)) return true;
+      return false;
+    };
+
+    const onPointerDown = (e) => {
+      startX = e.clientX;
+      startY = e.clientY;
+      startedOutside = !isInsideMenu(e.target);
+    };
+
+    const onPointerUp = (e) => {
+      if (!startedOutside) return;
+      const moved = Math.hypot(e.clientX - startX, e.clientY - startY);
+      // Close on a genuine tap/click outside; let scroll swipes keep scrolling seamlessly
+      if (moved < 10 && !isInsideMenu(e.target)) {
+        setMenuOpen(false);
+      }
+      startedOutside = false;
+    };
+
+    const onPointerCancel = () => {
+      startedOutside = false;
+    };
+
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setMenuOpen(false);
     };
-    const onWheel = (e) => {
-      e.preventDefault();
-      setMenuOpen(false);
-    };
-    const onTouchStart = (e) => {
-      touchStartY = e.touches[0]?.clientY ?? 0;
-    };
-    const onTouchMove = (e) => {
-      const currentY = e.touches[0]?.clientY ?? touchStartY;
-      if (Math.abs(currentY - touchStartY) > 6) {
-        e.preventDefault();
-        setMenuOpen(false);
-      }
-    };
 
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('pointercancel', onPointerCancel, true);
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
 
     return () => {
-      document.body.style.overflow = prevBodyOverflow;
-      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('pointerup', onPointerUp, true);
+      document.removeEventListener('pointercancel', onPointerCancel, true);
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
     };
   }, [menuOpen]);
 
@@ -212,15 +221,6 @@ export function Navbar({ scrollProgress = 0 }) {
 
   return (
     <header className="no-print fixed top-0 left-0 right-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
-      {/* Transparent tap-outside closer (zero blur, zero tint — page stays 100% sharp) */}
-      {!isSubPage && menuOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setMenuOpen(false)}
-          className="md:hidden fixed inset-0 z-0 bg-transparent pointer-events-auto"
-        />
-      )}
-
       {/* Scroll progress hairline along viewport top edge */}
       {!isSubPage && (
         <div
@@ -355,6 +355,7 @@ export function Navbar({ scrollProgress = 0 }) {
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <button
+                  ref={toggleBtnRef}
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
                   aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -396,7 +397,7 @@ export function Navbar({ scrollProgress = 0 }) {
                   data-blur="0"
                   data-saturate="155"
                   data-bezel="14"
-                  data-scale="20"
+                  data-scale="14"
                   style={{ animationDelay: `${idx * 42}ms` }}
                   className={`pointer-events-auto lg-float-pill-enter min-w-[148px] px-5 py-2.5 text-[0.95rem] rounded-full press-tactile flex items-center justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     overDark
