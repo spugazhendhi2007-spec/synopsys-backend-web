@@ -8,7 +8,7 @@ const STORY_BEATS = [
     id: 'intro',
     shell: 'dc_shell · icc2_shell',
     title: 'RTL to routed silicon.',
-    subtitle: 'Scroll through the complete backend chip implementation flow.',
+    subtitle: 'Scroll through the physical design chip implementation flow.',
     align: 'center',
     start: 0.0,
     peakStart: 0.0,
@@ -50,7 +50,7 @@ const STORY_BEATS = [
   },
   {
     id: 'finale',
-    shell: '21 & 22 January 2027',
+    shell: '22 & 23 January 2027',
     title: 'Routed Silicon.',
     subtitle: 'Hands-on at SIET Coimbatore · EE-VDT.',
     align: 'center',

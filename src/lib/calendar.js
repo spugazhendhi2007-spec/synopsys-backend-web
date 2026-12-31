@@ -22,7 +22,7 @@ export function downloadWorkshopIcs(regId) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//SIET EE-VDT//Synopsys Backend Workshop//EN',
+    'PRODID:-//SIET EE-VDT//ASIC Physical Design Workshop Using Synopsys EDA Tools//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

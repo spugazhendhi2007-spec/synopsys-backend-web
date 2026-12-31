@@ -7,10 +7,26 @@ import { WORKSHOP } from '../data/workshop';
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const KIND_STYLE = {
-  lab: { label: 'Hands-on Lab', cls: 'bg-[#5A2982] text-white' },
-  talk: { label: 'Session', cls: 'bg-[#EFE8F7] text-[#3A1959]' },
-  break: { label: 'Break', cls: 'bg-transparent text-[#686178] border border-[#120F1A]/14' },
-  logistics: { label: 'Check-in', cls: 'bg-[#F0EFF4] text-[#484256]' },
+  lab: {
+    label: 'Hands-on Lab',
+    cls: 'bg-[#5A2982] text-white shadow-[0_4px_12px_rgba(90,41,130,0.22)]',
+    dot: 'bg-[#5A2982] ring-4 ring-[#5A2982]/20',
+  },
+  talk: {
+    label: 'Session',
+    cls: 'bg-[#5A2982]/12 text-[#431D66] border border-[#5A2982]/24',
+    dot: 'bg-[#7C3CB3] ring-4 ring-[#7C3CB3]/18',
+  },
+  break: {
+    label: 'Break',
+    cls: 'bg-white text-[#686178] border border-[#120F1A]/14',
+    dot: 'bg-white border-2 border-[#5A2982]/30',
+  },
+  logistics: {
+    label: 'Check-in',
+    cls: 'bg-[#F0EFF4] text-[#484256] border border-[#120F1A]/10',
+    dot: 'bg-[#9F88B8] ring-4 ring-[#5A2982]/10',
+  },
 };
 
 export function ScheduleSection() {
@@ -56,7 +72,7 @@ export function ScheduleSection() {
     };
   }, [targetDay, measurePill]);
 
-  // Animate day switcher rows smoothly
+  // Animate day switcher rows smoothly & refresh scroll trace bounds
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -67,6 +83,7 @@ export function ScheduleSection() {
           { y: 0, opacity: 1, duration: 0.34, stagger: 0.035, ease: 'power3.out', overwrite: true }
         );
       });
+      ScrollTrigger.refresh();
       return () => mm.revert();
     },
     { dependencies: [dayKey], scope: listRef }
@@ -86,9 +103,9 @@ export function ScheduleSection() {
             ease: 'none',
             scrollTrigger: {
               trigger: listRef.current,
-              start: 'top 78%',
-              end: 'bottom 58%',
-              scrub: 0.4,
+              start: 'top 82%',
+              end: 'bottom 76%',
+              scrub: 0.35,
             },
           }
         );
@@ -107,7 +124,7 @@ export function ScheduleSection() {
               Two-day workshop schedule
             </h2>
             <p className="body-lead text-[#484256] mt-3">
-              {WORKSHOP.event.timeRange} · Guided lab sessions in <span className="font-mono-code text-[0.88em] text-[#5A2982]">dc_shell</span> and <span className="font-mono-code text-[0.88em] text-[#5A2982]">icc2_shell</span>.
+              Day 1 recaps the frontend flow (<span className="font-mono-code text-[0.88em] text-[#5A2982]">VCS</span>, <span className="font-mono-code text-[0.88em] text-[#5A2982]">Verdi</span>, <span className="font-mono-code text-[0.88em] text-[#5A2982]">dc_shell</span>); Day 2 runs physical design in <span className="font-mono-code text-[0.88em] text-[#5A2982]">icc2_shell</span>.
             </p>
           </div>
 
@@ -172,18 +189,25 @@ export function ScheduleSection() {
         </div>
 
         {/* Active day header */}
-        <div className="rounded-t-[26px] bg-white border border-[#120F1A]/10 px-6 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-          <div className="font-display text-[1.28rem] font-semibold tracking-[-0.025em] text-[#120F1A]">
-            {current.theme}
+        <div className="rounded-t-[26px] bg-white border border-[#120F1A]/10 px-6 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div className="font-mono-code text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#5A2982] mb-1">
+              {dayKey === 'day1' ? 'Day 01' : 'Day 02'}{current.summary ? ` · ${current.summary}` : ''}
+            </div>
+            <div className="font-display text-[1.28rem] sm:text-[1.36rem] font-semibold tracking-[-0.025em] text-[#120F1A]">
+              {current.theme}
+            </div>
           </div>
-          <div className="text-[0.9rem] font-medium text-[#5A2982]">{current.date}</div>
+          <div className="self-start sm:self-center inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#F6F1FC] border border-[#5A2982]/14 text-[0.84rem] font-semibold text-[#5A2982] whitespace-nowrap">
+            {current.date}
+          </div>
         </div>
 
-        {/* Session rows with z-indexed scroll-scrubbed vertical trace (never overshadowed by row hover) */}
-        <div ref={listRef} className="relative rounded-b-[26px] bg-white border-x border-b border-[#120F1A]/10 overflow-hidden">
+        {/* Session rows with z-indexed scroll-scrubbed vertical trace (dots sit cleanly above trace) */}
+        <div ref={listRef} className="relative rounded-b-[26px] bg-white border-x border-b border-[#120F1A]/10 overflow-hidden shadow-[0_12px_36px_rgba(35,15,53,0.04)]">
           <div
             aria-hidden="true"
-            className="hidden sm:block absolute z-20 pointer-events-none left-6 top-6 bottom-6 w-[2px] bg-[#120F1A]/10"
+            className="hidden sm:block absolute z-10 pointer-events-none left-6 top-7 bottom-7 w-[2px] bg-[#5A2982]/16"
           >
             <div
               ref={traceRef}
@@ -194,23 +218,56 @@ export function ScheduleSection() {
           <div className="divide-y divide-[#120F1A]/8">
             {current.sessions.map((session) => {
               const style = KIND_STYLE[session.kind] || KIND_STYLE.talk;
+              const isBreak = session.kind === 'break';
               return (
                 <div
                   key={`${dayKey}-${session.time}`}
-                  className="schedule-row group relative z-10 grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 px-6 sm:pl-14 sm:pr-8 py-5 sm:py-6 items-baseline hover:bg-[#5A2982]/[0.035] transition-colors"
+                  className={`schedule-row group relative grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-6 px-6 sm:pl-14 sm:pr-8 items-start transition-colors ${
+                    isBreak
+                      ? 'py-3.5 sm:py-4 bg-[#FAF9FC]/75 hover:bg-[#F3EFF8]/70'
+                      : 'py-5 sm:py-6 hover:bg-[#5A2982]/[0.04]'
+                  }`}
                 >
-                  <div className="sm:col-span-3 font-mono-code text-[0.86rem] text-[#5A2982] font-semibold">
-                    {session.time}
+                  {/* Signal node dot locked onto the vertical trace (above z-10 line) */}
+                  <span
+                    aria-hidden="true"
+                    className={`hidden sm:block absolute z-20 rounded-full transition-transform duration-200 group-hover:scale-125 ${
+                      isBreak ? 'left-[20px] top-1/2 -translate-y-1/2 w-2.5 h-2.5' : 'left-[19px] top-[1.82rem] w-3 h-3'
+                    } ${style.dot}`}
+                  />
+
+                  <div className="sm:col-span-3 flex flex-row sm:flex-col items-center sm:items-start gap-2 sm:gap-1.5">
+                    <div className={`font-mono-code text-[0.86rem] tabular-nums font-semibold ${isBreak ? 'text-[#686178]' : 'text-[#5A2982]'}`}>
+                      {session.time}
+                    </div>
+                    {(session.sessionCode || session.duration) && (
+                      <div className="flex items-center gap-1.5 text-[0.72rem] font-medium text-[#686178]">
+                        {session.sessionCode && (
+                          <span className="font-mono-code uppercase tracking-[0.04em] bg-[#F4EEFA] border border-[#5A2982]/16 text-[#5A2982] font-semibold px-1.5 py-0.5 rounded-md">
+                            {session.sessionCode}
+                          </span>
+                        )}
+                        {session.duration && <span>{session.duration}</span>}
+                      </div>
+                    )}
                   </div>
+
                   <div className="sm:col-span-7">
-                    <div className="font-display text-[1.06rem] font-semibold tracking-[-0.02em] text-[#120F1A] group-hover:text-[#5A2982] transition-colors">
+                    <div
+                      className={`font-display tracking-[-0.02em] transition-colors ${
+                        isBreak
+                          ? 'text-[0.96rem] font-medium text-[#4E475D]'
+                          : 'text-[1.08rem] font-semibold text-[#120F1A] group-hover:text-[#5A2982]'
+                      }`}
+                    >
                       {session.title}
                     </div>
-                    <p className="text-[0.93rem] text-[#484256] mt-1 leading-relaxed">
+                    <p className={`mt-1 leading-relaxed ${isBreak ? 'text-[0.85rem] text-[#686178]' : 'text-[0.92rem] text-[#484256]'}`}>
                       {session.detail}
                     </p>
                   </div>
-                  <div className="sm:col-span-2 sm:text-right">
+
+                  <div className="sm:col-span-2 sm:text-right sm:pt-0.5">
                     <span className={`inline-flex items-center px-3 py-1 rounded-full text-[0.75rem] font-medium whitespace-nowrap ${style.cls}`}>
                       {style.label}
                     </span>

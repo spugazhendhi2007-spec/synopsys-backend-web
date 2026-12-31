@@ -26,7 +26,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const MARQUEE_ITEMS = [
   'dc_shell Synthesis',
-  '21 & 22 January 2027',
+  '22 & 23 January 2027',
   'icc2_shell Physical Design',
   'SIET Coimbatore · EE (VDT)',
   'Floorplan · Place · CTS · Route',
@@ -34,7 +34,7 @@ const MARQUEE_ITEMS = [
 ];
 
 const KEY_NUMERALS = [
-  { value: '2', label: 'Intensive lab days', sub: '21 & 22 Jan 2027' },
+  { value: '2', label: 'Intensive lab days', sub: '22 & 23 Jan 2027' },
   { value: '14h', label: 'Hands-on terminal time', sub: 'Live EDA workstations' },
   { value: '2', label: 'Core Synopsys shells', sub: 'dc_shell & icc2_shell' },
   { value: '₹1,000', label: 'Workshop fee', sub: 'Accommodation billed later' },
@@ -199,9 +199,12 @@ export function HomePage({ onScrollProgress }) {
         <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 my-auto pt-4 sm:pt-8 pb-6 sm:pb-10">
           <div className="max-w-3xl">
             <h1 className="hero-title display-xl text-[#120F1A]">
-              Synopsys Backend
+              ASIC Physical Design
               <br />
               Workshop<span className="text-[#5A2982]">.</span>
+              <span className="block mt-2.5 sm:mt-3 font-display text-[clamp(1.15rem,2.2vw,1.72rem)] font-medium leading-[1.2] tracking-[-0.02em] text-[#5A2982]">
+                Using Synopsys EDA Tools
+              </span>
             </h1>
 
             <p className="hero-copy body-lead text-[#332E40] mt-5 sm:mt-6 max-w-[49ch]">
@@ -511,7 +514,7 @@ export function HomePage({ onScrollProgress }) {
                 style={{ background: 'linear-gradient(to top, rgba(15,8,24,0.9) 0%, rgba(15,8,24,0.38) 60%, transparent 100%)' }}
               >
                 <div className="font-display text-white text-[1.02rem] sm:text-[1.08rem] font-semibold">
-                  Backend signoff mindset
+                  Physical design signoff mindset
                 </div>
                 <div className="text-white/80 text-[0.82rem] sm:text-[0.85rem] mt-0.5">
                   From library checks and SDC constraints to clean routed blocks.
@@ -565,7 +568,7 @@ export function HomePage({ onScrollProgress }) {
                 <div className="h-1.5 bg-gradient-to-r from-[#3B185A] via-[#5A2982] to-[#9158C7]" />
                 <div className="p-7 sm:p-9">
                   <div className="text-[0.84rem] font-medium text-[#5A2982]">
-                    Two-day workshop · 21–22 Jan 2027
+                    Two-day workshop · 22–23 Jan 2027
                   </div>
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="font-display text-[3.1rem] sm:text-[3.5rem] font-semibold tracking-[-0.045em] leading-none text-[#120F1A] tabular-nums">
@@ -742,10 +745,10 @@ export function HomePage({ onScrollProgress }) {
         />
         <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 text-center">
           <h2 className="display-xl text-white max-w-3xl mx-auto">
-            Step into real Synopsys backend flows.
+            Step into real ASIC physical design flows.
           </h2>
           <p className="body-lead text-white/78 mt-6 max-w-xl mx-auto">
-            21 &amp; 22 January 2027 · {WORKSHOP.brand.institutionShort} Coimbatore. ₹1,000 workshop fee. Optional accommodation (₹500 / 24h) is arranged separately by volunteers.
+            22 &amp; 23 January 2027 · {WORKSHOP.brand.institutionShort} Coimbatore. ₹1,000 workshop fee. Optional accommodation (₹500 / 24h) is arranged separately by volunteers.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link

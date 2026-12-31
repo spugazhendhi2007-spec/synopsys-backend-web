@@ -1,5 +1,5 @@
 -- =============================================================================
--- SIET · EE-VDT Synopsys Backend Workshop — Operator SQL Helper Snippets
+-- SIET · EE-VDT ASIC Physical Design Workshop Using Synopsys EDA Tools — Operator SQL Helper Snippets
 -- Run individual snippets in Supabase SQL Editor AFTER running schema.sql.
 -- =============================================================================
 

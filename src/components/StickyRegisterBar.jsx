@@ -16,7 +16,7 @@ export function StickyRegisterBar() {
       >
         <div className="min-w-0">
           <div className="text-[0.82rem] font-semibold text-[#14121B] whitespace-nowrap">
-            21–22 Jan · {formatINR(WORKSHOP.fees.base)}
+            22–23 Jan · {formatINR(WORKSHOP.fees.base)}
           </div>
           <div className="text-[0.72rem] text-[#554E63] whitespace-nowrap">
             2-day workshop · Stay optional

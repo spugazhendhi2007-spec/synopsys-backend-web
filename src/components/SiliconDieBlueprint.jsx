@@ -16,7 +16,7 @@ export function SiliconDieBlueprint({ stageIndex = 4, className = '' }) {
   return (
     <div
       className={`relative overflow-hidden rounded-[26px] border border-[#14121B]/10 bg-[#180E25] ${className}`}
-      aria-label="Interactive architectural visualization of silicon backend layout stages"
+      aria-label="Interactive architectural visualization of silicon physical design layout stages"
     >
       {/* Top status bar */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 text-[0.76rem] text-white/70 font-mono-code">

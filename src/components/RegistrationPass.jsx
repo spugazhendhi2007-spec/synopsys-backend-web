@@ -215,7 +215,7 @@ export function RegistrationPass({ record }) {
                 <div>
                   <div className="text-[0.82rem] font-semibold text-[#120F1A]">3. Attend workshop</div>
                   <p className="text-[0.76rem] text-[#686178] leading-snug mt-0.5">
-                    Carry your college/work ID and this Registration ID on 21 Jan.
+                    Carry your college/work ID and this Registration ID on 22 Jan.
                   </p>
                 </div>
               </div>

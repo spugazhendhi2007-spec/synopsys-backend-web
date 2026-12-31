@@ -49,8 +49,8 @@ const CATEGORIES = [
   },
 ];
 
-const DEFAULT_CHECK_IN = '2027-01-21T08:30';
-const DEFAULT_CHECK_OUT = '2027-01-22T08:30';
+const DEFAULT_CHECK_IN = '2027-01-22T08:30';
+const DEFAULT_CHECK_OUT = '2027-01-23T08:30';
 
 function normalizePhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
@@ -114,11 +114,13 @@ export function RegisterPage() {
   const unlockedUpiId = qrUnlocked ? decodeContact(WORKSHOP.registration.upiIdEncoded) : '';
   const unlockedPayee = qrUnlocked ? decodeContact(WORKSHOP.registration.upiPayeeNameEncoded) : '';
   const unlockedQrUrl = qrUnlocked ? decodeContact(WORKSHOP.registration.upiQrImageUrlEncoded) : '';
-  const upiDeepLink = qrUnlocked
-    ? `upi://pay?pa=${encodeURIComponent(unlockedUpiId)}&pn=${encodeURIComponent(
-        unlockedPayee
-      )}&am=${eventFee}&cu=INR&tn=${encodeURIComponent('SIET Synopsys Backend Workshop')}`
-    : '';
+  const hasPaymentDetails = Boolean(unlockedUpiId || unlockedQrUrl);
+  const upiDeepLink =
+    qrUnlocked && unlockedUpiId
+      ? `upi://pay?pa=${encodeURIComponent(unlockedUpiId)}&pn=${encodeURIComponent(
+          unlockedPayee
+        )}&am=${eventFee}&cu=INR&tn=${encodeURIComponent('ASIC Physical Design Workshop (Synopsys)')}`
+      : '';
 
   useEffect(() => {
     if (!termsOpen) return undefined;
@@ -777,9 +779,9 @@ export function RegisterPage() {
                       </div>
                     ) : (
                       <div className="text-center">
-                        <div className="mb-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] border border-[#ABEFC6] px-3 py-1 text-[0.75rem] font-semibold text-[#067647]">
+                        <div className={`mb-3.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.75rem] font-semibold ${hasPaymentDetails ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]' : 'bg-[#F8F5FC] border-[#5A2982]/25 text-[#5A2982]'}`}>
                           <Unlock className="w-3.5 h-3.5" />
-                          Scan to pay {formatINR(eventFee)}
+                          {hasPaymentDetails ? `Scan to pay ${formatINR(eventFee)}` : 'Payment details pending'}
                         </div>
 
                         {/* Large trimmed square QR — fills the box cleanly for instant scanning */}
@@ -791,35 +793,46 @@ export function RegisterPage() {
                               className="w-full h-full object-contain rounded-xl"
                             />
                           ) : (
-                            <QrCode className="w-20 h-20 text-[#5A2982]" strokeWidth={1.35} />
+                            <div className="px-6 text-center">
+                              <QrCode className="w-16 h-16 mx-auto text-[#5A2982]/60" strokeWidth={1.35} />
+                              <p className="mt-3 text-[0.84rem] font-medium text-[#361751]">
+                                New payment QR is being updated.
+                              </p>
+                            </div>
                           )}
                         </div>
 
-                        <div className="mt-3.5 text-[0.84rem] text-[#5A5368]">
-                          Payee: <span className="font-semibold text-[#120F1A]">{unlockedPayee}</span>
-                        </div>
+                        {unlockedPayee && (
+                          <div className="mt-3.5 text-[0.84rem] text-[#5A5368]">
+                            Payee: <span className="font-semibold text-[#120F1A]">{unlockedPayee}</span>
+                          </div>
+                        )}
 
-                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#120F1A]/12 bg-[#F7F6FA] px-3.5 py-2.5">
-                          <span className="font-mono-code text-[0.84rem] text-[#120F1A] truncate">
-                            {unlockedUpiId}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={handleCopyUpi}
-                            className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
+                        {unlockedUpiId && (
+                          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#120F1A]/12 bg-[#F7F6FA] px-3.5 py-2.5">
+                            <span className="font-mono-code text-[0.84rem] text-[#120F1A] truncate">
+                              {unlockedUpiId}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              className="inline-flex items-center gap-1.5 text-[0.8rem] font-semibold text-[#5A2982] hover:text-[#361751] shrink-0 press-tactile"
+                            >
+                              {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copiedUpi ? 'Copied' : 'Copy UPI'}
+                            </button>
+                          </div>
+                        )}
+
+                        {upiDeepLink && (
+                          <a
+                            href={upiDeepLink}
+                            className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
                           >
-                            {copiedUpi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                            {copiedUpi ? 'Copied' : 'Copy UPI'}
-                          </button>
-                        </div>
-
-                        <a
-                          href={upiDeepLink}
-                          className="btn-secondary-quiet w-full mt-3 py-2.5 text-[0.86rem]"
-                        >
-                          Open UPI app ({formatINR(eventFee)})
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+                            Open UPI app ({formatINR(eventFee)})
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
                       </div>
                     )}
                   </div>

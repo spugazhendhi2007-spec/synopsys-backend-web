@@ -375,7 +375,7 @@ export function AdminPage() {
                     Admin Portal
                   </h1>
                   <p className="text-[0.8rem] text-[#5A5368]">
-                    SIET EE (VDT) · Synopsys Workshop
+                    SIET EE (VDT) · ASIC Physical Design Workshop Using Synopsys EDA Tools
                   </p>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-# Supabase Backend Setup — SIET EE (VDT) Synopsys Backend Workshop
+# Supabase Backend Setup — SIET EE (VDT) ASIC Physical Design Workshop Using Synopsys EDA Tools
 
 No Google Sheets, Google Drive, or Google Apps Script is used. All registrations, dynamic event settings, admin activity logs, and private payment screenshots live in **Supabase**.
 

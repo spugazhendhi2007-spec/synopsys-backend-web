@@ -1,5 +1,5 @@
 -- =============================================================================
--- SIET EE (VDT) Synopsys Backend Workshop — Supabase Schema (v1.0)
+-- SIET EE (VDT) ASIC Physical Design Workshop Using Synopsys EDA Tools — Supabase Schema (v1.0)
 -- Aligned with Universal Event Registration & Admin Portal Master Prompt v1.1
 -- and Optional Event Accommodation Addendum.
 --
@@ -57,7 +57,7 @@ create policy "Admins can read own admin row"
 -- 3. Dynamic Event Settings (single authoritative row)
 create table if not exists public.event_settings (
   id text primary key default 'synopsys-2027',
-  event_name text not null default 'Synopsys Backend Workshop',
+  event_name text not null default 'ASIC Physical Design Workshop Using Synopsys EDA Tools',
   is_open boolean not null default true,
   closed_reason text,
   opens_at timestamptz not null default '2026-12-26T00:00:00+05:30',

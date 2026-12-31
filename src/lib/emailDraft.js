@@ -265,7 +265,7 @@ export function buildOfficialEmailDraft(record) {
           </tr>
         </table>
 
-        <p style="margin:0 0 14px 0;font-size:14px;color:#2E293B;">We look forward to welcoming you to the <strong>VLSI Research Lab</strong> for two focused days of hands-on ASIC backend learning.</p>
+        <p style="margin:0 0 14px 0;font-size:14px;color:#2E293B;">We look forward to welcoming you to the <strong>VLSI Research Lab</strong> for two focused days of hands-on ASIC physical design learning.</p>
       </td>
     </tr>
     <tr>

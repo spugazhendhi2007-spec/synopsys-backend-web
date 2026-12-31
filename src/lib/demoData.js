@@ -24,7 +24,7 @@ export function buildDemoReceiptDataUrl({ name, utr, amount = 1000, dateLabel = 
 
   <text x="260" y="278" text-anchor="middle" fill="#140B21" font-family="system-ui, sans-serif" font-size="52" font-weight="700">₹${esc(Number(amount).toLocaleString('en-IN'))}.00</text>
   <text x="260" y="310" text-anchor="middle" fill="#5A5368" font-family="system-ui, sans-serif" font-size="15">Paid to SIET Dept of EE VDT</text>
-  <text x="260" y="334" text-anchor="middle" fill="#6D369C" font-family="monospace" font-size="14">u66991302@okaxis</text>
+  <text x="260" y="334" text-anchor="middle" fill="#6D369C" font-family="monospace" font-size="14">demo@upi</text>
 
   <line x1="56" y1="368" x2="464" y2="368" stroke="#E6E1EE" stroke-width="2" stroke-dasharray="6 6"/>
 
@@ -38,7 +38,7 @@ export function buildDemoReceiptDataUrl({ name, utr, amount = 1000, dateLabel = 
   <text x="456" y="518" text-anchor="end" fill="#120F1A" font-family="system-ui, sans-serif" font-size="14">${esc(dateLabel)}</text>
 
   <text x="64" y="568" fill="#686178" font-family="system-ui, sans-serif" font-size="13">Note</text>
-  <text x="456" y="568" text-anchor="end" fill="#120F1A" font-family="system-ui, sans-serif" font-size="13">SIET Synopsys Workshop</text>
+  <text x="456" y="568" text-anchor="end" fill="#120F1A" font-family="system-ui, sans-serif" font-size="13">SIET ASIC PD Workshop</text>
 
   <rect x="60" y="612" width="400" height="54" rx="14" fill="#F2ECF8"/>
   <text x="260" y="644" text-anchor="middle" fill="#4A206D" font-family="system-ui, sans-serif" font-size="12" font-weight="600">SYNTHETIC DEMO RECEIPT · NOT A BANK RECORD</text>
@@ -48,7 +48,7 @@ export function buildDemoReceiptDataUrl({ name, utr, amount = 1000, dateLabel = 
 
 export const DEMO_INITIAL_SETTINGS = {
   id: 'synopsys-2027',
-  eventName: 'Synopsys Backend Workshop',
+  eventName: 'ASIC Physical Design Workshop Using Synopsys EDA Tools',
   isOpen: true,
   closedReason: '',
   opensAt: '2026-12-26T00:00:00+05:30',
@@ -80,8 +80,8 @@ export const DEMO_INITIAL_REGISTRATIONS = [
     consentVersion: 'v1.0-2027',
     consentAt: '2026-12-29T08:42:00+05:30',
     needAccommodation: true,
-    accommodationCheckIn: '2027-01-21T08:30:00+05:30',
-    accommodationCheckOut: '2027-01-22T18:00:00+05:30',
+    accommodationCheckIn: '2027-01-22T08:30:00+05:30',
+    accommodationCheckOut: '2027-01-23T18:00:00+05:30',
     accommodationPeriods: 2,
     accommodationEstimatedInr: 1000,
     accommodationStatus: 'requested',
@@ -136,8 +136,8 @@ export const DEMO_INITIAL_REGISTRATIONS = [
     consentVersion: 'v1.0-2027',
     consentAt: '2026-12-28T14:05:00+05:30',
     needAccommodation: true,
-    accommodationCheckIn: '2027-01-20T18:00:00+05:30',
-    accommodationCheckOut: '2027-01-21T18:00:00+05:30',
+    accommodationCheckIn: '2027-01-21T18:00:00+05:30',
+    accommodationCheckOut: '2027-01-22T18:00:00+05:30',
     accommodationPeriods: 1,
     accommodationEstimatedInr: 500,
     accommodationStatus: 'contacted',
@@ -164,8 +164,8 @@ export const DEMO_INITIAL_REGISTRATIONS = [
     consentVersion: 'v1.0-2027',
     consentAt: '2026-12-27T19:30:00+05:30',
     needAccommodation: true,
-    accommodationCheckIn: '2027-01-21T09:00:00+05:30',
-    accommodationCheckOut: '2027-01-22T09:00:00+05:30',
+    accommodationCheckIn: '2027-01-22T09:00:00+05:30',
+    accommodationCheckOut: '2027-01-23T09:00:00+05:30',
     accommodationPeriods: 1,
     accommodationEstimatedInr: 500,
     accommodationStatus: 'confirmed',

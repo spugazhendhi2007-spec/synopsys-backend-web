@@ -249,7 +249,7 @@ export function exportRegistrationsExcel({
 
   const slugScope = scopeLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const filename = `siet-synopsys-backend-2027-${slugScope}-${dateStamp}.xlsx`;
+  const filename = `siet-asic-physical-design-2027-${slugScope}-${dateStamp}.xlsx`;
   XLSX.writeFile(wb, filename);
   return filename;
 }

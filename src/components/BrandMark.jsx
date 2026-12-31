@@ -1,7 +1,7 @@
 import { WORKSHOP } from '../data/workshop';
 
 /**
- * Clean geometric silicon-die mark representing dual backend shells (dc_shell / icc2_shell).
+ * Clean geometric silicon-die mark representing dual physical design shells (dc_shell / icc2_shell).
  * Supports dropping in an official SIET logo via WORKSHOP.brand.sietLogoUrl.
  */
 export function BrandMark({ size = 28, light = false }) {
